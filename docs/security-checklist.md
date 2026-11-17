@@ -125,7 +125,7 @@ Last reviewed: 2026-11-09 (Claude Code, R47).
 ### V12 Secure communication
 - **Fixed in E14:** TLS gateway configuration: TLS 1.2/1.3 only (Mozilla intermediate), HTTP → HTTPS
   redirect, HSTS 2 years, unknown host names refused (`infra/nginx/sites-tls`,
-  `infra/docker-compose.tls.yml`). Verified locally with test certificates; `make check-gateway`
+  `infra/frontend.tls.yml`; backend on its own server: `infra/backend.tls.yml`). Verified locally with test certificates; `make check-gateway`
   validates both modes in CI.
 - Outbound: SMTP must use STARTTLS/TLS and the SMS gateway https in production (start-up check). Pass.
 

@@ -1,5 +1,5 @@
-# Staging / production: run the images CI built and pushed (no building on the server), on top of
-# docker-compose.yml (+ docker-compose.tls.yml). Set by the deploy workflow:
+# Staging / production: run the backend images CI built and pushed (no building on the server),
+# on top of backend.compose.yml (+ backend.tls.yml). Set by the deploy workflow:
 #   GEO_IMAGE_PREFIX=ghcr.io/<owner>/geo-tagging   GEO_IMAGE_TAG=<git sha>
 services:
   migrate:
@@ -11,8 +11,8 @@ services:
   vision:
     image: ${GEO_IMAGE_PREFIX}-vision:${GEO_IMAGE_TAG}
     pull_policy: always
-  gateway:
-    image: ${GEO_IMAGE_PREFIX}-gateway:${GEO_IMAGE_TAG}
+  api-gateway:
+    image: ${GEO_IMAGE_PREFIX}-api-gateway:${GEO_IMAGE_TAG}
     pull_policy: always
   # The local email inbox is for development only: never started on a server.
   mailpit:

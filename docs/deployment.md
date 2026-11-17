@@ -4,9 +4,13 @@ Status: sprint 1. Expanded into a full runbook in task E16.
 
 ## Components
 
+Two services, deployed separately (E1-14): **backend** (`infra/backend.compose.yml`) and
+**frontend** (`infra/frontend.compose.yml`). See TECHNICAL_GUIDE "Backend and frontend services".
+
 | Service | Image | Public? | Scaling |
 |---|---|---|---|
-| gateway | `infra/nginx/Dockerfile` | Yes (only service with ports) | 1–2 |
+| web (frontend) | `infra/nginx/Dockerfile`: both apps + web server | Yes (the apps' addresses) | 1–2 |
+| api-gateway (backend) | `infra/nginx/Dockerfile.api` | Only to the web server (same server: Docker network; own server: HTTPS, firewall to the web server) | 1–2 |
 | api | `services/api/Dockerfile` | No | 2+ replicas, stateless (`WEB_CONCURRENCY` workers each) |
 | vision | `services/vision/Dockerfile` | No (internal network only) | 1+ |
 | migrate | same image as api, `alembic upgrade head` | No | one-shot per release |
@@ -22,16 +26,20 @@ Status: sprint 1. Expanded into a full runbook in task E16.
 2. **Database roles**: create `geo_owner` (owns schema; used only by the migrate job) and `geo_app`
    (data access only). See `infra/postgres/init/01-roles.sh` for the exact grants.
 3. **TLS** (E14-1), one of:
-   - **At the gateway:** edit `infra/nginx/sites-tls/tls.conf` (the real admin and tag host names),
+   - **At the web server:** edit `infra/nginx/sites-tls/tls.conf` (the real admin and tag host names),
      put `admin/fullchain.pem`, `admin/privkey.pem`, `field/fullchain.pem`, `field/privkey.pem` in a
      directory readable by uid 101, then
-     `TLS_CERT_DIR=/etc/geo/tls docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d`.
+     `TLS_CERT_DIR=/etc/geo/tls docker compose -f frontend.compose.yml -f frontend.tls.yml up -d`.
+     Backend on its own server: also `api/fullchain.pem` + `api/privkey.pem`, a trusted-proxies file
+     with the web server's address (copy `infra/nginx/trusted-proxies/default.conf`), then
+     `TLS_CERT_DIR=… TRUSTED_PROXIES_FILE=… docker compose -f backend.compose.yml -f backend.tls.yml up -d`,
+     and on the frontend set `BACKEND_SCHEME=https BACKEND_HOST=api.<domain> BACKEND_PORT=443`.
      HTTP redirects to HTTPS, TLS 1.2/1.3 only, HSTS (2 years) is sent, unknown host names are refused.
      Check with `make check-gateway` and https://www.ssllabs.com/ssltest/ (expect A or A+). Renew
      certificates before expiry and restart the gateway.
    - **At the client's load balancer:** keep the plain-HTTP gateway behind it, let the balancer send
      HSTS, set `GEO_TRUSTED_PROXY_HOPS=2`, and add `set_real_ip_from <balancer CIDR>;
-     real_ip_header X-Forwarded-For;` to the gateway so rate limits and the allowlist see visitors.
+     real_ip_header X-Forwarded-For;` to the web server so rate limits and the allowlist see visitors.
    Either way `GEO_REFRESH_COOKIE_SECURE=true` (enforced outside local/test).
 4. **CORS / origins**: `GEO_CORS_ORIGINS` = the exact admin and field origins
    (e.g. `["https://admin.geotag.<domain>","https://geotag.<domain>"]`).

@@ -404,7 +404,7 @@ with a note if the visit was a test).
 6e.7 Sign in as `demo.viewer@example.com` and open Alerts.
 - [ ] Everything is visible, with no action buttons.
 
-6e.8 Optional, terminal: `docker compose -f infra/docker-compose.yml --env-file infra/.env exec api
+6e.8 Optional, terminal: `docker compose -f infra/backend.compose.yml --env-file infra/.env exec api
 python -m app.cli test-notification --email you@example.com`
 - [ ] *Email: sent*, and the test email appears in Mailpit.
 
@@ -501,7 +501,7 @@ with a made-up hospital *without* latitude/longitude and one with a bad PIN (e.g
 
 6h.5 **Empty and error views.**
 - [ ] Consoles → search for `zzzz` → "No consoles match these filters" with **Clear filters**.
-- [ ] Stop the API (`docker compose -f infra/docker-compose.yml stop api`), open Visits → a red
+- [ ] Stop the API (`docker compose -f infra/backend.compose.yml --env-file infra/.env stop api`), open Visits → a red
       message with **Try again**; start it again → **Try again** loads the list.
 
 

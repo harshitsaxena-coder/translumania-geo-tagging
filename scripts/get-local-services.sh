@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Download the two helper services used for native (no Docker) development into tools/ (git-ignored,
 # nothing installed system-wide), verifying each SHA-256 (from GitHub's release asset digests):
-#   SeaweedFS 4.50 (Apache-2.0) - S3-compatible photo storage, same version as docker-compose.yml
+#   SeaweedFS 4.50 (Apache-2.0) - S3-compatible photo storage, same version as infra/backend.compose.yml
 #   Mailpit v1.32.0 (MIT)       - local email inbox for alert emails, same version as compose
 set -euo pipefail
 

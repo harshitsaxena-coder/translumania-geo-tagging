@@ -1,0 +1,45 @@
+# Frontend service (E1-14): the dashboard and the field app, served by one web server that also
+# forwards /api and /geo-images to the backend's API gateway (browsers stay on one address).
+# Usage (from repo root): make up (starts infra/backend.compose.yml first).
+# Same server as the backend: joins the shared "geo-edge" network and reaches "api-gateway:8090".
+# Separate servers: create an empty network once (docker network create geo-edge) and set
+# BACKEND_SCHEME=https BACKEND_HOST=api.<domain> BACKEND_PORT=443 (docs/deployment.md).
+name: geo-frontend
+
+services:
+  web:
+    image: geo-tagging-web
+    build:
+      context: ..
+      dockerfile: infra/nginx/Dockerfile
+      secrets: [extra_ca]
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-}
+    environment:
+      BACKEND_SCHEME: ${BACKEND_SCHEME:-http}
+      BACKEND_HOST: ${BACKEND_HOST:-api-gateway}
+      BACKEND_PORT: ${BACKEND_PORT:-8090}
+    volumes:
+      # Basemap tiles built with `make tiles` (read-only). Missing file = maps show no background.
+      - ./tiles:/srv/tiles:ro
+    ports:
+      - "8080:8080"   # admin dashboard
+      - "8081:8081"   # field app
+    networks: [edge]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Starts even if the backend is still coming up: nginx retries via restart until it resolves.
+    restart: unless-stopped
+
+secrets:
+  # Empty by default. Behind a TLS-inspecting proxy set EXTRA_CA_FILE=/path/to/proxy-ca.pem.
+  extra_ca:
+    file: ${EXTRA_CA_FILE:-./certs/no-extra-ca.pem}
+
+networks:
+  edge:
+    name: ${GEO_EDGE_NETWORK:-geo-edge}
+    external: true

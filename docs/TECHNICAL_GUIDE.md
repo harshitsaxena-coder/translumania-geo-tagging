@@ -172,8 +172,11 @@ geo-tagging/
 │   │   └── tests/            pytest against real PostgreSQL
 │   └── vision/               internal service (app/main.py, tests/)
 ├── infra/
-│   ├── docker-compose.yml    full local/single-host stack
-│   ├── nginx/                gateway config, snippets, Dockerfile (builds both SPAs)
+│   ├── backend.compose.yml   backend service: API, migrate, vision, Postgres, SeaweedFS, API gateway
+│   ├── frontend.compose.yml  frontend service: web server with both apps (forwards /api to the backend)
+│   ├── *.tls.yml, *.images.yml  HTTPS and "run CI-built images" overrides for each service
+│   ├── nginx/                both gateways: nginx.conf + Dockerfile (web), api-gateway.conf +
+│   │                         Dockerfile.api (backend), shared snippets
 │   ├── postgres/init/        creates geo_owner / geo_app roles with least privilege
 │   └── .env.example          every required variable
 ├── e2e/                      Playwright specs (admin.spec.ts, field.spec.ts)
@@ -582,7 +585,9 @@ Locked accounts return the same 401 `invalid_credentials` as wrong passwords (se
   emails or mobiles (guard test); retention clean-up `purge-expired` (E14-6).
 
 **Hardening (E14)** — full review in `docs/security-checklist.md` (OWASP ASVS 5.0 L1).
-- Gateway: HTTP site (`sites/http.conf`) or TLS site (`sites-tls/`, `infra/docker-compose.tls.yml`:
+- Gateways (E1-14: the frontend web server and the backend's API gateway share
+  `snippets/http-common.conf`, `api-proxy.conf`, `storage-proxy.conf`): web HTTP site
+  (`sites/http.conf`) or TLS site (`sites-tls/`, `infra/frontend.tls.yml`:
   TLS 1.2/1.3, HSTS via `$hsts`, HTTP→HTTPS, unknown hosts refused); optional admin IP allowlist
   (`allowlist/admin.conf`, `geo $admin_ip_allowed`); rate-limited calls get a JSON 429 with
   `Retry-After`; the API's own copies of security headers are hidden so none is duplicated.
@@ -691,13 +696,13 @@ make migrate
 make up                              # build + start: admin http://localhost:8080, field http://localhost:8081
 make logs                            # follow all logs
 make down                            # stop
-docker compose -f infra/docker-compose.yml --env-file infra/.env ps
+docker compose -f infra/backend.compose.yml --env-file infra/.env ps
 ```
 
 ### Create the first admin
 ```bash
 # Docker stack
-docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm -T \
+docker compose -f infra/backend.compose.yml --env-file infra/.env run --rm -T \
   -e GEO_BOOTSTRAP_PASSWORD='<strong password>' api \
   python -m app.cli create-admin --email you@example.com --name "Your Name"
 
@@ -710,7 +715,7 @@ make admin EMAIL=you@example.com NAME="Your Name"
 make seed-demo                                  # prompts for the demo password
 GEO_DEMO_PASSWORD='<password>' make seed-demo   # non-interactive
 # Docker stack:
-docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm -T \
+docker compose -f infra/backend.compose.yml --env-file infra/.env run --rm -T \
   -e GEO_DEMO_PASSWORD='<password>' api python -m app.cli seed-demo --email-domain example.com
 ```
 Creates 5 demo hospitals (real cities, fictitious names) and one account per field/viewer role:
@@ -989,3 +994,30 @@ Every time a task starts, finishes or gets blocked:
 Editors can also change a status directly on the board. Those changes are not written back to the
 repository automatically: use **Copy board as JSON** on the board and paste it into
 `docs/progress-board.json` so the file stays the source of truth.
+
+## Backend and frontend services (E1-14)
+
+One repository, two separately built and deployed services:
+
+| Service | Compose file | Images | Entry point |
+|---|---|---|---|
+| Backend | `infra/backend.compose.yml` (project `geo-backend`) | `geo-tagging-api` (API + migrate), `geo-tagging-vision`, `geo-tagging-api-gateway` (`infra/nginx/Dockerfile.api`) | API gateway: `127.0.0.1:8090` on the server; HTTPS on `api.<domain>` with `infra/backend.tls.yml` when the backend has its own server |
+| Frontend | `infra/frontend.compose.yml` (project `geo-frontend`) | `geo-tagging-web` (`infra/nginx/Dockerfile`: both apps + web server) | `:8080` dashboard, `:8081` field app (HTTPS with `infra/frontend.tls.yml`) |
+
+- **How they connect:** the web server forwards `/api/…` and `/geo-images/…` to the API gateway,
+  so browsers stay on the app's own address (cookies, CSP and tag links unchanged). Where the
+  backend is comes from `BACKEND_SCHEME` / `BACKEND_HOST` / `BACKEND_PORT`, rendered at start from
+  `infra/nginx/templates/backend.conf.template`. Same server: the shared Docker network `geo-edge`
+  (`api-gateway:8090`). Separate servers: `https://api.<domain>` (certificate verified).
+- **Protections at both gateways:** rate limits (sign-in, tag taps, typed codes, console lookups,
+  API), body limits, JSON 429 with `Retry-After`, security headers. The API gateway learns the
+  visitor's IP from the web server's `X-Forwarded-For`, trusted only from
+  `infra/nginx/trusted-proxies/` addresses (default: private networks). The dashboard IP allowlist
+  stays on the web server.
+- **Commands:** `make up` (backend, waits until healthy, then frontend), `make backend-up`,
+  `make frontend-up`, `make down`, `make check-gateway` (both gateways, HTTP + TLS, plus the
+  HTTPS-backend mode), `make security-scan` (four images).
+- **Deploys:** `.github/workflows/deploy-staging.yml` has a backend job and a frontend job; each runs
+  only when its files changed since the last successful deploy (or chosen by hand), backend first
+  when both changed. See `docs/staging.md`.
+- Local Docker data volumes keep their old names (`geo-tagging_pgdata`, `geo-tagging_s3data`).

@@ -1,9 +1,10 @@
-# Local / single-host stack. Usage (from repo root):  make up
-# Network layout: only the gateway publishes ports. api, vision and postgres sit on a
-# private network and are unreachable from outside.
-# Object storage: SeaweedFS (S3 API), private; browsers reach it only through the gateway's
-# /geo-images/ location with pre-signed URLs.
-name: geo-tagging
+# Backend service (E1-14): API, migrations, vision, Postgres, SeaweedFS and the API gateway.
+# Usage (from repo root): make up (starts this, then infra/frontend.compose.yml).
+# Network layout: api, vision, postgres and storage sit on a private network. Only the API
+# gateway joins the shared "geo-edge" network, where the frontend web server reaches it; on this
+# machine it is also published on 127.0.0.1:8090 (for checks). Browsers reach storage only
+# through the gateways' /geo-images/ location with pre-signed URLs.
+name: geo-backend
 
 x-api-env: &api-env
   GEO_ENVIRONMENT: ${GEO_ENVIRONMENT:-local}
@@ -49,6 +50,7 @@ services:
     restart: unless-stopped
 
   migrate:
+    image: geo-tagging-api
     build: &api-build
       context: ../services/api
       secrets: [extra_ca]
@@ -64,6 +66,7 @@ services:
     restart: "no"
 
   api:
+    image: geo-tagging-api
     build: *api-build
     environment:
       <<: *api-env
@@ -93,6 +96,7 @@ services:
     restart: unless-stopped
 
   vision:
+    image: geo-tagging-vision
     build:
       context: ../services/vision
       secrets: [extra_ca]
@@ -128,24 +132,22 @@ services:
     cap_drop: [ALL]
     restart: unless-stopped
 
-  gateway:
+  api-gateway:
+    image: geo-tagging-api-gateway
     build:
-      context: ..
-      dockerfile: infra/nginx/Dockerfile
-      secrets: [extra_ca]
-      args:
-        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
-        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-}
-    volumes:
-      # Basemap tiles built with `make tiles` (read-only). Missing file = maps show no background.
-      - ./tiles:/srv/tiles:ro
+      context: ./nginx
+      dockerfile: Dockerfile.api
     ports:
-      - "8080:8080"   # admin dashboard
-      - "8081:8081"   # field app
+      - "127.0.0.1:${API_GATEWAY_PORT:-8090}:8090"   # this machine only (checks, debugging)
     depends_on:
       api: { condition: service_healthy }
       seaweedfs: { condition: service_started }
-    networks: [private]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks: [private, edge]
     read_only: true
     tmpfs: ["/tmp:mode=1777"]
     cap_drop: [ALL]
@@ -159,7 +161,13 @@ secrets:
 
 networks:
   private: {}
+  # Shared with the frontend stack (infra/frontend.compose.yml), which joins it as external.
+  edge:
+    name: ${GEO_EDGE_NETWORK:-geo-edge}
 
 volumes:
-  pgdata: {}
-  s3data: {}
+  # Names kept from the single stack, so existing local data survives the split.
+  pgdata:
+    name: geo-tagging_pgdata
+  s3data:
+    name: geo-tagging_s3data

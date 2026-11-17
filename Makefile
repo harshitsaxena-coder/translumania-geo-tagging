@@ -1,4 +1,4 @@
-.PHONY: help install up down logs storage-up storage-down api-test vision-test web-test test lint build openapi migrate admin seed-demo e2e tools tiles check-gateway security-scan local-up local-down guides
+.PHONY: help install up backend-up frontend-up down logs storage-up storage-down api-test vision-test web-test test lint build openapi migrate admin seed-demo e2e tools tiles check-gateway security-scan local-up local-down guides
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -8,14 +8,25 @@ install: ## Install all dependencies (Python via uv, JS via pnpm)
 	cd services/vision && uv sync
 	pnpm install
 
-up: ## Start the full stack in Docker (admin :8080, field :8081)
-	docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --build
+BACKEND = docker compose -f infra/backend.compose.yml --env-file infra/.env
+FRONTEND = docker compose -f infra/frontend.compose.yml --env-file infra/.env
 
-down: ## Stop the stack
-	docker compose -f infra/docker-compose.yml --env-file infra/.env down
+up: ## Start both services in Docker: backend first, then frontend (admin :8080, field :8081)
+	$(BACKEND) up -d --build --wait
+	$(FRONTEND) up -d --build
 
-logs: ## Follow logs from all services
-	docker compose -f infra/docker-compose.yml --env-file infra/.env logs -f
+backend-up: ## Start (or rebuild) only the backend service (API gateway on 127.0.0.1:8090)
+	$(BACKEND) up -d --build --wait
+
+frontend-up: ## Start (or rebuild) only the frontend service (needs the backend running)
+	$(FRONTEND) up -d --build
+
+down: ## Stop both services (frontend first)
+	$(FRONTEND) down
+	$(BACKEND) down
+
+logs: ## Follow logs from both services
+	$(BACKEND) logs -f & $(FRONTEND) logs -f; wait
 
 # Local object storage for development and tests (SeaweedFS, S3 API on 127.0.0.1:8333). Uses the
 # API's development credentials, which the API refuses in staging/production.
@@ -79,7 +90,7 @@ tiles: ## Build the basemap tiles (default Maharashtra z14; TILES_AREA=india TIL
 security-scan: ## Secrets (gitleaks) + image vulnerabilities (Trivy); tools are downloaded into tools/
 	./scripts/security-scan.sh
 
-check-gateway: ## Validate the gateway nginx config in HTTP and TLS modes (needs the built image)
+check-gateway: ## Validate both gateways' nginx config in HTTP and TLS modes (needs the built images)
 	./scripts/check-gateway.sh
 
 

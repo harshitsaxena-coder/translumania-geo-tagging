@@ -1,0 +1,19 @@
+# Rendered by the nginx image at start (envsubst, output in /tmp): where the backend's API gateway
+# is. Same server: BACKEND_HOST=api-gateway BACKEND_PORT=8090 BACKEND_SCHEME=http (shared Docker
+# network "geo-edge"). Separate servers: BACKEND_HOST=api.example.com BACKEND_PORT=443
+# BACKEND_SCHEME=https (certificate verified against the system CA list).
+upstream backend {
+    server ${BACKEND_HOST}:${BACKEND_PORT};
+    keepalive 16;
+}
+map $host $api_target { default "${BACKEND_SCHEME}://backend"; }
+map $host $storage_target { default "${BACKEND_SCHEME}://backend"; }
+
+# Used only when BACKEND_SCHEME=https.
+proxy_ssl_server_name on;
+proxy_ssl_name ${BACKEND_HOST};
+proxy_ssl_verify on;
+proxy_ssl_verify_depth 3;
+proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+proxy_ssl_protocols TLSv1.2 TLSv1.3;
+proxy_ssl_session_reuse on;

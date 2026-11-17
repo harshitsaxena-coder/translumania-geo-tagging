@@ -1,0 +1,7 @@
+# Staging / production: run the web image CI built and pushed, on top of frontend.compose.yml
+# (+ frontend.tls.yml). Set by the deploy workflow:
+#   GEO_IMAGE_PREFIX=ghcr.io/<owner>/geo-tagging   GEO_IMAGE_TAG=<git sha>
+services:
+  web:
+    image: ${GEO_IMAGE_PREFIX:?set GEO_IMAGE_PREFIX}-web:${GEO_IMAGE_TAG:?set GEO_IMAGE_TAG}
+    pull_policy: always

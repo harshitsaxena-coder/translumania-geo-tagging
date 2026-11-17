@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Security scans (E14-4). Fails on:
 #   - any secret found by gitleaks (git history when .git exists, otherwise the working files);
-#   - any HIGH/CRITICAL vulnerability with a fix available in the three images (Trivy).
+#   - any HIGH/CRITICAL vulnerability with a fix available in the four images (Trivy).
 # Usage: ./scripts/security-scan.sh [secrets|images|all]   (images must be built: `make up`)
 # Allow-listed findings live in .gitleaks.toml and .trivyignore, each with a reason.
 set -euo pipefail
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 ./scripts/get-security-tools.sh >/dev/null
 BIN="tools/security"
 WHAT="${1:-all}"
-IMAGES="${SCAN_IMAGES:-geo-tagging-api geo-tagging-vision geo-tagging-gateway}"
+IMAGES="${SCAN_IMAGES:-geo-tagging-api geo-tagging-vision geo-tagging-api-gateway geo-tagging-web}"
 
 scan_secrets() {
   echo "== secrets (gitleaks)"

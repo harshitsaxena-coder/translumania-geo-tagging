@@ -1,7 +1,7 @@
 {
   "project": "Geo Tagging",
   "client": "Translumania",
-  "current_sprint": "Sprint 7 done: tag-less fallbacks (E10-5, E10-6). Remaining pre-E15 items wait on the client.",
+  "current_sprint": "Sprint 7 done: tag-less fallbacks (E10-5/6) + separate backend/frontend services (E1-14). Remaining pre-E15 items wait on the client.",
   "updated_at": "2026-11-17",
   "updated_by": "Claude Code (VS Code)",
   "statuses": [
@@ -312,8 +312,20 @@
       "est_days": 1.0,
       "depends": "E1-2, E1-3",
       "status": "blocked",
-      "note": "Deploy kit ready and validated locally: deploy-staging.yml (build→GHCR→SSH roll→HTTPS smoke), compose images override, provision-staging.sh, .env.staging.example, docs/staging.md. Blocked: needs the VM, two DNS names + certs, GitHub vars/secrets.",
-      "updated_at": "2026-11-09",
+      "note": "Deploy kit ready, now two jobs (E1-14): backend (api, vision, api-gateway) and frontend (web), each when its files change, backend first; same server or separate servers (STAGING_BACKEND_URL). Validated locally on Docker. Blocked: staging server + domain from the owner/client.",
+      "updated_at": "2026-11-17",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E1-14",
+      "epic": "E1",
+      "title": "Separate backend and frontend services: own images, compose stacks, API gateway and deploy jobs (one repo)",
+      "owner": "DevOps",
+      "est_days": 1,
+      "depends": "E1-13, E14-1",
+      "status": "done",
+      "note": "Backend (api, vision, api-gateway; infra/backend.compose.yml) and frontend (web: both apps; infra/frontend.compose.yml) built and deployed separately; web forwards /api to the API gateway (same address for browsers); deploy jobs per changed part, backend first. Verified on Docker: 27/27 e2e incl. gateway tests, check-gateway (5 modes), Trivy clean (4 images).",
+      "updated_at": "2026-11-17",
       "updated_by": "Claude Code (VS Code)"
     },
     {

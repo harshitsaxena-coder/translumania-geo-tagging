@@ -38,7 +38,7 @@ fresh photo and GPS; administrators review exceptions on a web dashboard.
 cp infra/.env.example infra/.env   # then replace every change-me value (openssl rand -base64 48)
 make up                            # admin: http://localhost:8080   field: http://localhost:8081
                                    # alert emails (local Mailpit inbox): http://localhost:8025
-docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm -T \
+docker compose -f infra/backend.compose.yml --env-file infra/.env run --rm -T \
   -e GEO_BOOTSTRAP_PASSWORD='<strong password>' api \
   python -m app.cli create-admin --email you@example.com --name "Your Name"
 ```
@@ -61,7 +61,7 @@ E2E_NATIVE=1 E2E_ADMIN_URL=http://localhost:5175 E2E_FIELD_URL=http://localhost:
 ```
 
 Use the Docker stack (`make up`) only for production-like checks (gateway headers, rate limits,
-TLS config, `make security-scan`), then `docker compose -f infra/docker-compose.yml stop`.
+TLS config, `make security-scan`), then `make down`.
 
 Guides: both apps have guided tours and a Help section with real screenshots; `make guides`
 regenerates the screenshots and the PDF guides in `docs/guides/` (see the Technical Guide).

@@ -40,6 +40,9 @@ chmod 600 /home/deploy/.ssh/authorized_keys
 # readable by the gateway's unprivileged user 101).
 install -d -o deploy -g deploy /opt/geo-tagging /opt/geo-tagging/infra /opt/geo-tagging/infra/tiles
 install -d -m 755 /etc/geo/tls /etc/geo/tls/admin /etc/geo/tls/field
+# Backend on its own server (E1-14) only: its API certificate, and the web server's address for
+# the API gateway's rate limits (copy infra/nginx/trusted-proxies/default.conf and add it).
+install -d -m 755 /etc/geo/tls/api
 
 # SSH: keys only, no root login.
 cat > /etc/ssh/sshd_config.d/60-geo-tagging.conf <<'EOF'

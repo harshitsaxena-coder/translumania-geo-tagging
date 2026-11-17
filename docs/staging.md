@@ -28,8 +28,11 @@ to `main` that passes CI is built, pushed to GitHub's container registry and rol
    `sudo apt install certbot` then, for each name,
    `sudo certbot certonly --standalone -d admin-staging.<domain>` and copy (or symlink) the files.
    Renewal: `certbot renew` with
-   `--pre-hook "docker compose -f /opt/geo-tagging/infra/docker-compose.yml stop gateway"` and a
-   post-hook that copies the files and starts the gateway again.
+   `--pre-hook "docker compose -f /opt/geo-tagging/infra/frontend.compose.yml stop web"` and a
+   post-hook that copies the files and starts the web server again.
+   Backend on its own server (optional): its certificate in `/etc/geo/tls/api/`, and
+   `/etc/geo/trusted-proxies.conf` = `infra/nginx/trusted-proxies/default.conf` plus
+   `set_real_ip_from <web server address>;`.
 4. **Host names**: after the first deploy copies `infra/nginx/sites-tls/tls.conf` to the server,
    edit `/opt/geo-tagging/infra/nginx/sites-tls/tls.conf` there and replace `admin.example.com` /
    `tags.example.com` with the real names (later deploys keep the server's copy).
@@ -37,13 +40,15 @@ to `main` that passes CI is built, pushed to GitHub's container registry and rol
    (owner `deploy`, mode 600). Generate every secret with `openssl rand -base64 48`. The API refuses
    to start with development values, so mistakes show up immediately.
 6. **GitHub** (repository → Settings):
-   - Variables: `STAGING_HOST` (the server's address), `STAGING_ADMIN_URL`
+   - Variables: `STAGING_HOST` (the server for both services), optionally `STAGING_BACKEND_HOST` /
+     `STAGING_FRONTEND_HOST` (separate servers) and `STAGING_BACKEND_URL`
+     (`https://api-staging.<domain>`, only when the backend has its own server), `STAGING_ADMIN_URL`
      (`https://admin-staging.<domain>`), `STAGING_FIELD_URL` (`https://tags-staging.<domain>`).
    - Environment `staging` with secrets: `STAGING_SSH_KEY` (contents of `geo-staging-deploy`) and
      `STAGING_KNOWN_HOSTS` (output of `ssh-keyscan -t ed25519 <server>`, checked against the
      server's own fingerprint: no trust-on-first-use).
    - Optional: require a reviewer on the `staging` environment.
-7. **First deploy**: Actions → "Deploy to staging" → Run workflow (or push to `main`).
+7. **First deploy**: Actions → "Deploy to staging" → Run workflow → part `both` (or push to `main`).
 8. **First admin**: `ssh deploy@<server>` then
    `cd /opt/geo-tagging/infra && docker compose exec -e GEO_BOOTSTRAP_PASSWORD api python -m app.cli create-admin --email … --name …`
    (export `GEO_BOOTSTRAP_PASSWORD` in that shell first; never on the command line).
@@ -52,20 +57,26 @@ to `main` that passes CI is built, pushed to GitHub's container registry and rol
 
 ## What each deploy does
 
-1. Builds `geo-tagging-api`, `-vision` and `-gateway`, tagged with the commit, and pushes them to
-   `ghcr.io/<owner>/`.
-2. Copies the compose files, Postgres init and allowlist to `/opt/geo-tagging/infra/` (the server's
-   `.env`, certificates and `sites-tls` are never overwritten).
-3. Logs in to the registry (token via stdin), pulls, `up -d --no-build`: the `migrate` job runs
-   `alembic upgrade head` before the API starts; a failed migration stops the rollout with the old
-   containers still running.
-4. Smoke test over HTTPS: both apps answer 200, the API answers 401 without sign-in, HSTS is sent.
+The backend and the frontend are separate jobs (E1-14). Each runs only when its own files changed
+since the last successful deploy (Run workflow lets you choose `both`, `backend` or `frontend`);
+when both changed, the backend goes first.
+
+1. **Backend job:** builds `geo-tagging-api`, `-vision` and `-api-gateway` (tagged with the commit),
+   pushes them to `ghcr.io/<owner>/`, copies `backend.*.yml`, Postgres init and the API gateway's TLS
+   site, then pulls and `up -d --no-build --wait`: the `migrate` job runs `alembic upgrade head`
+   before the API starts; a failed migration stops the rollout with the old containers running.
+   Smoke test on the server: `127.0.0.1:8090/healthz` 200, `/api/v1/auth/me` 401.
+2. **Frontend job:** builds and pushes `geo-tagging-web`, copies `frontend.*.yml` and the allowlist,
+   makes sure the `geo-edge` network exists, pulls and `up -d --no-build`. Smoke test over HTTPS:
+   both apps answer 200, the API answers 401 through the web server, HSTS is sent.
+
+The server's `.env`, certificates, `sites-tls` and trusted-proxies file are never overwritten.
 
 ## Operating it
 
-- Logs: `docker compose -f docker-compose.yml -f docker-compose.tls.yml -f docker-compose.images.yml logs -f api`
-  (in `/opt/geo-tagging/infra`, with the same `GEO_IMAGE_*` and `TLS_CERT_DIR` exported, or use
-  `docker logs geo-tagging-api-1`).
+- Logs: `docker logs -f geo-backend-api-1` (also `geo-backend-api-gateway-1`, `geo-frontend-web-1`),
+  or `docker compose -f backend.compose.yml -f backend.images.yml logs -f api` in
+  `/opt/geo-tagging/infra` with the same `GEO_IMAGE_*` exported.
 - Roll back: re-run "Deploy to staging" from an earlier commit (Actions → the run → Re-run), or on
   the server export `GEO_IMAGE_TAG=<older sha>` and run the same `up -d --no-build`. Migrations are
   forward-only; a rollback across a migration needs a database restore.

@@ -29,8 +29,11 @@ async def test_default_settings_are_seeded() -> None:
 
 
 def test_production_rejects_insecure_defaults() -> None:
+    # The development database URL is passed explicitly: the test run's own GEO_DATABASE_URL
+    # differs between machines (CI uses another password).
+    dev_database = Settings.model_fields["database_url"].default
     with pytest.raises(ValidationError) as exc:
-        Settings(environment="production", cors_origins=["*"])
+        Settings(environment="production", cors_origins=["*"], database_url=dev_database)
     message = str(exc.value)
     assert "GEO_JWT_SECRET" in message and "GEO_CORS_ORIGINS" in message
     assert "GEO_TAG_BASE_URL" in message  # localhost default is refused

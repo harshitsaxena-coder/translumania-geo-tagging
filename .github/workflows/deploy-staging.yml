@@ -1,34 +1,96 @@
 name: Deploy to staging
 
-# After CI passes on main: build the three images, push them to GitHub's container registry, and
-# roll the staging server (migrations run first; see docs/staging.md). Does nothing until the
-# repository variable STAGING_HOST is set, so it is safe to merge before the server exists.
+# After CI passes on main: deploy the backend and the frontend as two separate services (E1-14).
+# Each part is built, pushed to GitHub's container registry and rolled only when its files changed
+# since the last successful deploy (or when chosen by hand). When both changed, the backend goes
+# first, so the apps never call an API that isn't there yet. See docs/staging.md.
+# Does nothing until the repository variable STAGING_HOST is set, so it is safe before the server
+# exists.
+#
+# Repository variables: STAGING_HOST (server for both parts), optional STAGING_BACKEND_HOST /
+# STAGING_FRONTEND_HOST (separate servers), optional STAGING_BACKEND_URL (https://api.<domain>,
+# when the backend is on its own server), STAGING_ADMIN_URL, STAGING_FIELD_URL,
+# STAGING_GOOGLE_MAPS_MAP_ID. Secrets: STAGING_SSH_KEY, STAGING_KNOWN_HOSTS (a line per server),
+# STAGING_GOOGLE_MAPS_API_KEY.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
     branches: [main]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      part:
+        description: What to deploy
+        type: choice
+        options: [both, backend, frontend]
+        default: both
 
 permissions:
   contents: read
   packages: write
+  actions: read # to find the last successful deploy
 
 concurrency:
   group: deploy-staging
   cancel-in-progress: false # never interrupt a deploy half-way
 
+env:
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  PREFIX: ghcr.io/${{ github.repository_owner }}/geo-tagging
+
 jobs:
-  deploy:
-    name: Build, push and deploy
+  changes:
+    name: What changed
     if: >-
       vars.STAGING_HOST != '' &&
       (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+      - name: Compare with the last successful deploy
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PART: ${{ github.event.inputs.part || 'auto' }}
+        run: |
+          set -euo pipefail
+          if [ "$PART" != auto ]; then
+            [ "$PART" = both ] || [ "$PART" = backend ] && echo backend=true >> "$GITHUB_OUTPUT" || echo backend=false >> "$GITHUB_OUTPUT"
+            [ "$PART" = both ] || [ "$PART" = frontend ] && echo frontend=true >> "$GITHUB_OUTPUT" || echo frontend=false >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          last=$(gh run list --workflow deploy-staging.yml --branch main --status success --limit 1 \
+            --json headSha -q '.[0].headSha // ""')
+          if [ -z "$last" ] || ! git cat-file -e "$last^{commit}" 2>/dev/null; then
+            echo "No earlier deploy found: deploying both."
+            { echo backend=true; echo frontend=true; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$last" "$SHA")
+          shared='^infra/nginx/snippets/|^infra/certs/'
+          backend='^services/|^infra/backend\.|^infra/postgres/|^infra/nginx/(Dockerfile\.api|api-gateway\.conf|api-sites|trusted-proxies)'
+          frontend='^apps/|^packages/|^package\.json$|^pnpm-lock\.yaml$|^pnpm-workspace\.yaml$|^tsconfig\.base\.json$|^infra/frontend\.|^infra/nginx/(Dockerfile$|nginx\.conf|sites|templates/|allowlist/)'
+          b=false; f=false
+          echo "$files" | grep -Eq "$backend|$shared" && b=true
+          echo "$files" | grep -Eq "$frontend|$shared" && f=true
+          echo "Since $last: backend=$b frontend=$f"
+          { echo "backend=$b"; echo "frontend=$f"; } >> "$GITHUB_OUTPUT"
+
+  backend:
+    name: Backend (API, vision, API gateway)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
     environment: staging
     env:
-      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-      PREFIX: ghcr.io/${{ github.repository_owner }}/geo-tagging
+      HOST: ${{ vars.STAGING_BACKEND_HOST || vars.STAGING_HOST }}
+      PUBLIC: ${{ vars.STAGING_BACKEND_URL != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,16 +99,14 @@ jobs:
       - name: Log in to the container registry
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      - name: Build and push the images (tagged with the commit)
+      - name: Build and push the backend images (tagged with the commit)
         run: |
           set -euo pipefail
           prefix="${PREFIX,,}" # registry paths are lower-case
           docker build -t "$prefix-api:$SHA" services/api
           docker build -t "$prefix-vision:$SHA" services/vision
-          docker build -t "$prefix-gateway:$SHA" -f infra/nginx/Dockerfile \
-            --build-arg VITE_GOOGLE_MAPS_API_KEY="${{ secrets.STAGING_GOOGLE_MAPS_API_KEY }}" \
-            --build-arg VITE_GOOGLE_MAPS_MAP_ID="${{ vars.STAGING_GOOGLE_MAPS_MAP_ID }}" .
-          for image in api vision gateway; do docker push "$prefix-$image:$SHA"; done
+          docker build -t "$prefix-api-gateway:$SHA" -f infra/nginx/Dockerfile.api infra/nginx
+          for image in api vision api-gateway; do docker push "$prefix-$image:$SHA"; done
 
       - name: Prepare SSH (pinned host key, no trust-on-first-use)
         run: |
@@ -56,18 +116,16 @@ jobs:
           chmod 600 ~/.ssh/id_deploy
           echo "${{ secrets.STAGING_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
 
-      - name: Copy the compose files and gateway config
+      - name: Copy the backend compose files and gateway config
         run: |
           set -euo pipefail
-          target="deploy@${{ vars.STAGING_HOST }}"
-          ssh -i ~/.ssh/id_deploy "$target" "mkdir -p /opt/geo-tagging/infra/nginx /opt/geo-tagging/infra/tiles"
-          scp -i ~/.ssh/id_deploy infra/docker-compose.yml infra/docker-compose.tls.yml \
-            infra/docker-compose.images.yml "$target:/opt/geo-tagging/infra/"
+          target="deploy@$HOST"
+          ssh -i ~/.ssh/id_deploy "$target" "mkdir -p /opt/geo-tagging/infra/nginx"
+          scp -i ~/.ssh/id_deploy infra/backend.compose.yml infra/backend.tls.yml \
+            infra/backend.images.yml "$target:/opt/geo-tagging/infra/"
           scp -i ~/.ssh/id_deploy -r infra/postgres infra/certs "$target:/opt/geo-tagging/infra/"
-          scp -i ~/.ssh/id_deploy -r infra/nginx/allowlist "$target:/opt/geo-tagging/infra/nginx/"
-          # sites-tls holds the real host names: kept on the server (created from the repo copy once).
-          ssh -i ~/.ssh/id_deploy "$target" "test -d /opt/geo-tagging/infra/nginx/sites-tls" || \
-            scp -i ~/.ssh/id_deploy -r infra/nginx/sites-tls "$target:/opt/geo-tagging/infra/nginx/"
+          scp -i ~/.ssh/id_deploy -r infra/nginx/api-sites-tls infra/nginx/trusted-proxies \
+            "$target:/opt/geo-tagging/infra/nginx/"
 
       - name: Pull and roll (migrations run before the API starts)
         env:
@@ -75,14 +133,102 @@ jobs:
         run: |
           set -euo pipefail
           prefix="${PREFIX,,}"
-          target="deploy@${{ vars.STAGING_HOST }}"
+          target="deploy@$HOST"
+          files='-f backend.compose.yml -f backend.images.yml'
+          # Own server: HTTPS for the web server; the server keeps its trusted-proxies file.
+          [ "$PUBLIC" = true ] && files="$files -f backend.tls.yml"
           # The short-lived token goes through stdin, never on a command line.
           printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy "$target" \
             "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
           ssh -i ~/.ssh/id_deploy "$target" \
             "cd /opt/geo-tagging/infra && \
-             export GEO_IMAGE_PREFIX='$prefix' GEO_IMAGE_TAG='$SHA' TLS_CERT_DIR=/etc/geo/tls && \
-             files='-f docker-compose.yml -f docker-compose.tls.yml -f docker-compose.images.yml' && \
+             export GEO_IMAGE_PREFIX='$prefix' GEO_IMAGE_TAG='$SHA' TLS_CERT_DIR=/etc/geo/tls \
+               TRUSTED_PROXIES_FILE=/etc/geo/trusted-proxies.conf && \
+             docker compose $files pull && \
+             docker compose $files up -d --no-build --remove-orphans --wait; status=\$?; \
+             docker logout ghcr.io; docker image prune -f; exit \$status"
+
+      - name: Smoke test (the API answers through the API gateway)
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_deploy "deploy@$HOST" \
+            "test \"\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/healthz)\" = 200 && \
+             test \"\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8090/api/v1/auth/me)\" = 401"
+          if [ "$PUBLIC" = true ]; then
+            test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_BACKEND_URL }}/healthz")" = 200
+          fi
+          echo "Backend is up (commit $SHA)"
+
+  frontend:
+    name: Frontend (dashboard + field app)
+    needs: [changes, backend]
+    # After the backend when both changed; on its own when only the frontend changed.
+    if: >-
+      always() && needs.changes.outputs.frontend == 'true' &&
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped')
+    runs-on: ubuntu-24.04
+    environment: staging
+    env:
+      HOST: ${{ vars.STAGING_FRONTEND_HOST || vars.STAGING_HOST }}
+      BACKEND_URL: ${{ vars.STAGING_BACKEND_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Log in to the container registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push the web image (tagged with the commit)
+        run: |
+          set -euo pipefail
+          prefix="${PREFIX,,}"
+          docker build -t "$prefix-web:$SHA" -f infra/nginx/Dockerfile \
+            --build-arg VITE_GOOGLE_MAPS_API_KEY="${{ secrets.STAGING_GOOGLE_MAPS_API_KEY }}" \
+            --build-arg VITE_GOOGLE_MAPS_MAP_ID="${{ vars.STAGING_GOOGLE_MAPS_MAP_ID }}" .
+          docker push "$prefix-web:$SHA"
+
+      - name: Prepare SSH (pinned host key, no trust-on-first-use)
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.STAGING_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy the frontend compose files and web server config
+        run: |
+          set -euo pipefail
+          target="deploy@$HOST"
+          ssh -i ~/.ssh/id_deploy "$target" "mkdir -p /opt/geo-tagging/infra/nginx /opt/geo-tagging/infra/tiles"
+          scp -i ~/.ssh/id_deploy infra/frontend.compose.yml infra/frontend.tls.yml \
+            infra/frontend.images.yml "$target:/opt/geo-tagging/infra/"
+          scp -i ~/.ssh/id_deploy -r infra/certs "$target:/opt/geo-tagging/infra/"
+          scp -i ~/.ssh/id_deploy -r infra/nginx/allowlist "$target:/opt/geo-tagging/infra/nginx/"
+          # sites-tls holds the real host names: kept on the server (created from the repo copy once).
+          ssh -i ~/.ssh/id_deploy "$target" "test -d /opt/geo-tagging/infra/nginx/sites-tls" || \
+            scp -i ~/.ssh/id_deploy -r infra/nginx/sites-tls "$target:/opt/geo-tagging/infra/nginx/"
+
+      - name: Pull and roll
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          prefix="${PREFIX,,}"
+          target="deploy@$HOST"
+          # Backend on the same server: the shared Docker network. Own server: its HTTPS address.
+          backend='BACKEND_SCHEME=http BACKEND_HOST=api-gateway BACKEND_PORT=8090'
+          if [ -n "$BACKEND_URL" ]; then
+            api_host="${BACKEND_URL#https://}"; api_host="${api_host%%/*}"
+            backend="BACKEND_SCHEME=https BACKEND_HOST=$api_host BACKEND_PORT=443"
+          fi
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy "$target" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          ssh -i ~/.ssh/id_deploy "$target" \
+            "cd /opt/geo-tagging/infra && \
+             export GEO_IMAGE_PREFIX='$prefix' GEO_IMAGE_TAG='$SHA' TLS_CERT_DIR=/etc/geo/tls $backend && \
+             (docker network inspect geo-edge >/dev/null 2>&1 || docker network create geo-edge) && \
+             files='-f frontend.compose.yml -f frontend.tls.yml -f frontend.images.yml' && \
              docker compose \$files pull && \
              docker compose \$files up -d --no-build --remove-orphans; status=\$?; \
              docker logout ghcr.io; docker image prune -f; exit \$status"
@@ -97,7 +243,7 @@ jobs:
           done
           test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_ADMIN_URL }}/")" = 200
           test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_FIELD_URL }}/")" = 200
-          # The API answers through the gateway (401 = up, and sign-in is required).
+          # The API answers through the web server and the API gateway (401 = up, sign-in required).
           test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_ADMIN_URL }}/api/v1/auth/me")" = 401
           curl -sI "${{ vars.STAGING_ADMIN_URL }}/" | grep -qi '^strict-transport-security:'
           echo "Staging is up at ${{ vars.STAGING_ADMIN_URL }} (commit $SHA)"

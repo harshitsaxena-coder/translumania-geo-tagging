@@ -1,0 +1,15 @@
+# syntax=docker/dockerfile:1.7
+# Backend service's API gateway (E1-14): forwards /api to the API and signed /geo-images URLs to
+# object storage, with rate limits and body limits. No web apps here.
+# Build context: infra/nginx.
+FROM nginxinc/nginx-unprivileged:1.30-alpine3.24
+# Take Alpine security fixes released after the base image was built (E14-4: Trivy), then drop
+# back to the image's unprivileged user (uid 101).
+USER root
+RUN apk upgrade --no-cache
+USER 101
+COPY api-gateway.conf /etc/nginx/nginx.conf
+COPY snippets /etc/nginx/snippets
+COPY api-sites /etc/nginx/sites
+COPY trusted-proxies/default.conf /etc/nginx/trusted-proxies.conf
+EXPOSE 8090 8443

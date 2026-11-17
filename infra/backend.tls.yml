@@ -1,0 +1,17 @@
+# Backend on its own server (E1-14): the API gateway serves HTTPS on api.<domain> for the
+# frontend web server, on top of backend.compose.yml:
+#   TLS_CERT_DIR=/etc/geo/tls TRUSTED_PROXIES_FILE=/etc/geo/trusted-proxies.conf \
+#     docker compose -f backend.compose.yml -f backend.tls.yml up -d
+# TLS_CERT_DIR holds api/{fullchain,privkey}.pem. TRUSTED_PROXIES_FILE lists the web server's
+# address (copy nginx/trusted-proxies/default.conf and add it), so rate limits see real visitors.
+# Restrict the firewall so only the web server reaches ports 80/443. Not needed on one server.
+services:
+  api-gateway:
+    ports: !override
+      - "127.0.0.1:${API_GATEWAY_PORT:-8090}:8090"
+      - "${API_HTTP_PORT:-80}:8080"    # redirects to HTTPS
+      - "${API_HTTPS_PORT:-443}:8443"
+    volumes:
+      - ./nginx/api-sites-tls:/etc/nginx/sites:ro
+      - ${TLS_CERT_DIR:?set TLS_CERT_DIR to the certificate directory}:/etc/nginx/tls:ro
+      - ${TRUSTED_PROXIES_FILE:?set TRUSTED_PROXIES_FILE (the web server's address)}:/etc/nginx/trusted-proxies.conf:ro

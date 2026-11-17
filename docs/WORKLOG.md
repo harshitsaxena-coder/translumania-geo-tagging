@@ -21,11 +21,13 @@ start of a session and after its memory is compacted, and **appends to it on eve
 
 ## 1. Current state (rewrite on every update)
 
-_Last updated: 2026-11-17, request R67 (done)._
+_Last updated: 2026-11-17, request R74 (done)._
 
 - **Where we are:** all buildable work before E15 is done, now including **tag-less fallbacks**
   (R67: E10-5 type the tag code, E10-6 register without a tag + fit a tag later; migration head
-  0009; nginx change not yet checked on Docker) and user guidance (R57: tours, tips, Help pages,
+  0009), **separate backend and frontend services** (R74, E1-14: `infra/backend.compose.yml` +
+  `infra/frontend.compose.yml`, `make up` starts both; verified on Docker, Rancher quit again).
+  Code is on GitHub (private repo harshitsaxena-coder/translumania-geo-tagging, first push R73) and user guidance (R57: tours, tips, Help pages,
   PDFs via `make guides`). Pre-E15 items left are
   blocked on the client / physical items (`docs/client/`). **Next:** owner sends `docs/client/` to
   Translumania; then staging, real-tag test, hospital import; then E15 QA and E16 go-live.
@@ -1264,3 +1266,38 @@ extraction proper. Refer to the attached real console photos (NFC placed on them
   frontend service = static admin + field apps behind their own web server that forwards /api to
   the backend, so the browser stays on one address; separate images, compose files and deploy
   workflows triggered by changed paths). Waiting for "go". No changes.
+
+### R73: "first push to github, i have already did the setup, also dont include claude as author"
+- Owner explicitly asked me to commit and push this once (overrides the CLAUDE.md "never commit/push"
+  rule for this request only). Checked: repo-local identity set, `gh` signed in as
+  harshitsaxena-coder; staged 432 files, no creds.md / .env / local data; gitleaks on staged files:
+  no leaks. Commit `b53f73f` "Geo Tagging: initial import", author Harshit Saxena, no Claude
+  co-author line; pushed to origin/main (private repo). Verified on GitHub: private, creds.md absent.
+  GitHub Actions CI started on the push.
+
+### R74: "go" (option A: separate backend and frontend services, one repo; E1-14)
+- **Built:** backend stack `infra/backend.compose.yml` (project geo-backend: postgres, migrate, api,
+  seaweedfs, vision, mailpit, new **api-gateway** `infra/nginx/Dockerfile.api` + `api-gateway.conf`,
+  127.0.0.1:8090, network `geo-edge`); frontend stack `infra/frontend.compose.yml` (project
+  geo-frontend: **web** = both apps, forwards /api + /geo-images to `BACKEND_SCHEME/HOST/PORT`, rendered
+  from `nginx/templates/backend.conf.template`). Shared `snippets/http-common.conf`; rate limits at
+  both gateways; API gateway trusts X-Forwarded-For only from `nginx/trusted-proxies/` (private
+  networks by default). Overrides `backend|frontend.tls.yml`, `.images.yml`; old
+  `docker-compose*.yml` removed (git rm, staged). Volumes keep names geo-tagging_pgdata/_s3data.
+  Makefile `up` (backend --wait, then frontend), `backend-up`, `frontend-up`, `down`, `logs`;
+  `check-gateway.sh` checks both images (5 modes); security scan + CI build 4 images;
+  `deploy-staging.yml` = jobs changes → backend → frontend (per changed paths since the last
+  successful deploy, or chosen by hand; backend first); provision adds /etc/geo/tls/api.
+- **Also:** GitHub CI on the first push failed 1 API test (`test_production_rejects_insecure_defaults`
+  read the machine's GEO_DATABASE_URL): fixed by passing the dev URL explicitly.
+- **Verified (Docker, Rancher started then quit; old single stack stopped first, data kept):**
+  apps 200, API 401 via both apps, gateway /healthz 200; headers not duplicated; request ID end to
+  end; API audit IP = visitor (172.24.0.1), not the web container; e2e 27/27 (incl. 3 gateway-only);
+  check-gateway OK; Trivy clean after an uncached rebuild (libxslt fix); API 404 passed; prettier OK.
+- **Not verified:** a real separate-server deploy (no servers yet).
+- Board: E1-14 added → done; E1-13 note updated (still blocked). Nothing committed or pushed.
+
+### R75: screenshot + log of the failing GitHub check (API tests, 1 failed / 403 passed)
+- Same run as the first push (b53f73f, run 44032241587): the old version of
+  `test_production_rejects_insecure_defaults`. Already fixed locally in R74 (passes with any
+  GEO_DATABASE_URL), not yet pushed. Deploy run was skipped (no STAGING_HOST). No changes.

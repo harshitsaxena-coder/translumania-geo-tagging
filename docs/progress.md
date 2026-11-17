@@ -303,4 +303,21 @@ ui 12; vision 58); native e2e 24 passed + 3 gateway-only skipped (new: register 
 fit a tag → verify by typed code); `make guides` regenerated (new sales guide PDF). Not run: the
 nginx config change (new `tag_lookup` zone) needs the Docker stack (`make up`, `make check-gateway`).
 
+### E1-14 Separate backend and frontend services ✅
+
+One repository, two services built and deployed separately: **backend** (API, migrations, vision,
+Postgres, SeaweedFS, new API gateway; `infra/backend.compose.yml`) and **frontend** (web server
+with both apps; `infra/frontend.compose.yml`). The web server forwards `/api` and photo links to
+the API gateway, so browsers stay on one address. Both gateways apply the rate limits. Deploy jobs
+run per changed part, backend first; same server or separate servers.
+
+Verification (2026-11-17, Docker via Rancher Desktop, then quit): `make up` builds 4 images and
+starts both stacks; e2e 27/27 incl. gateway-only tests; `make check-gateway` 5 modes OK (web HTTP,
+web with HTTPS backend, web TLS, API gateway HTTP, API gateway TLS); Trivy: no fixable HIGH /
+CRITICAL in the 4 images (a libxslt fix needed an uncached rebuild); API records the visitor's IP
+through both hops. Not run: a real two-server deploy (needs the staging servers).
+
+Also fixed: one API test depended on the machine's database URL and failed on GitHub's CI (first
+push); it now passes everywhere.
+
 **Next:** owner/client items (E0, E1-13, E4-6), then E15/E16.

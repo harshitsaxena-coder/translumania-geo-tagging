@@ -114,12 +114,13 @@ jobs:
         with: { fetch-depth: 0 } # gitleaks scans the whole history
       - name: Committed secrets (gitleaks)
         run: ./scripts/security-scan.sh secrets
-      - name: Build the three images
+      - name: Build the four images (backend - api, vision, api-gateway; frontend - web)
         run: |
           docker build -t geo-tagging-api services/api
           docker build -t geo-tagging-vision services/vision
-          docker build -t geo-tagging-gateway -f infra/nginx/Dockerfile .
-      - name: Gateway config, HTTP and TLS modes (nginx -t)
+          docker build -t geo-tagging-api-gateway -f infra/nginx/Dockerfile.api infra/nginx
+          docker build -t geo-tagging-web -f infra/nginx/Dockerfile .
+      - name: Both gateways' config, HTTP and TLS modes (nginx -t)
         run: ./scripts/check-gateway.sh
       - name: Image vulnerabilities, HIGH/CRITICAL with a fix (Trivy)
         run: ./scripts/security-scan.sh images
