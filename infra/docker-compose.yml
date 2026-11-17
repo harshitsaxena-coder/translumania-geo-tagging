@@ -1,0 +1,165 @@
+# Local / single-host stack. Usage (from repo root):  make up
+# Network layout: only the gateway publishes ports. api, vision and postgres sit on a
+# private network and are unreachable from outside.
+# Object storage: SeaweedFS (S3 API), private; browsers reach it only through the gateway's
+# /geo-images/ location with pre-signed URLs.
+name: geo-tagging
+
+x-api-env: &api-env
+  GEO_ENVIRONMENT: ${GEO_ENVIRONMENT:-local}
+  GEO_JWT_SECRET: ${GEO_JWT_SECRET:?set in infra/.env}
+  GEO_VISION_SHARED_SECRET: ${GEO_VISION_SHARED_SECRET:?set in infra/.env}
+  GEO_VISION_URL: http://vision:8100
+  GEO_CORS_ORIGINS: ${GEO_CORS_ORIGINS}
+  GEO_REFRESH_COOKIE_SECURE: ${GEO_REFRESH_COOKIE_SECURE:-true}
+  GEO_TRUSTED_PROXY_HOPS: "1"
+  GEO_TAG_BASE_URL: ${GEO_TAG_BASE_URL:-http://localhost:8081}
+  GEO_S3_ENDPOINT_URL: http://seaweedfs:8333
+  GEO_S3_ACCESS_KEY_ID: ${GEO_S3_ACCESS_KEY_ID:?set in infra/.env}
+  GEO_S3_SECRET_ACCESS_KEY: ${GEO_S3_SECRET_ACCESS_KEY:?set in infra/.env}
+  # Alert notifications (E11-11). Locally email goes to Mailpit (inbox: http://localhost:8025);
+  # in production point these at the client's SMTP relay (TLS required) and SMS gateway.
+  GEO_ADMIN_BASE_URL: ${GEO_ADMIN_BASE_URL:-http://localhost:8080}
+  GEO_SMTP_HOST: ${GEO_SMTP_HOST-mailpit}
+  GEO_SMTP_PORT: ${GEO_SMTP_PORT:-1025}
+  GEO_SMTP_SECURITY: ${GEO_SMTP_SECURITY:-none}
+  GEO_SMTP_USERNAME: ${GEO_SMTP_USERNAME:-}
+  GEO_SMTP_PASSWORD: ${GEO_SMTP_PASSWORD:-}
+  GEO_SMTP_FROM: ${GEO_SMTP_FROM:-Geo Tagging <alerts@geo-tagging.local>}
+  GEO_SMS_GATEWAY_URL: ${GEO_SMS_GATEWAY_URL:-}
+  GEO_SMS_GATEWAY_USERNAME: ${GEO_SMS_GATEWAY_USERNAME:-}
+  GEO_SMS_GATEWAY_PASSWORD: ${GEO_SMS_GATEWAY_PASSWORD:-}
+
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in infra/.env}
+      GEO_OWNER_PASSWORD: ${GEO_OWNER_PASSWORD:?set in infra/.env}
+      GEO_APP_PASSWORD: ${GEO_APP_PASSWORD:?set in infra/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d geo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [private]
+    restart: unless-stopped
+
+  migrate:
+    build: &api-build
+      context: ../services/api
+      secrets: [extra_ca]
+    # Schema migrations, then make sure the image bucket exists.
+    command: ["sh", "-c", "alembic upgrade head && python -m app.cli init-storage"]
+    environment:
+      <<: *api-env
+      GEO_DATABASE_URL: postgresql+asyncpg://geo_owner:${GEO_OWNER_PASSWORD}@postgres:5432/geo
+    depends_on:
+      postgres: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
+    networks: [private]
+    restart: "no"
+
+  api:
+    build: *api-build
+    environment:
+      <<: *api-env
+      GEO_DATABASE_URL: postgresql+asyncpg://geo_app:${GEO_APP_PASSWORD}@postgres:5432/geo
+      WEB_CONCURRENCY: "2"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      vision: { condition: service_healthy }
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.50
+    command: >-
+      server -dir=/data -s3 -s3.port=8333 -master.volumeSizeLimitMB=1024 -master.telemetry=false
+    environment:
+      AWS_ACCESS_KEY_ID: ${GEO_S3_ACCESS_KEY_ID:?set in infra/.env}
+      AWS_SECRET_ACCESS_KEY: ${GEO_S3_SECRET_ACCESS_KEY:?set in infra/.env}
+    volumes:
+      - s3data:/data
+    networks: [private]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  vision:
+    build:
+      context: ../services/vision
+      secrets: [extra_ca]
+    environment:
+      GEO_VISION_ENVIRONMENT: ${GEO_ENVIRONMENT:-local}
+      GEO_VISION_SHARED_SECRET: ${GEO_VISION_SHARED_SECRET:?set in infra/.env}
+    # OCR peaks at ~600 MB per process; 2 concurrent jobs x 2 threads.
+    mem_limit: 1536m
+    cpus: 2
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  # Local email catcher (MIT): every alert email the API sends appears in its web inbox at
+  # http://localhost:8025 (bound to this machine only). Not for production.
+  mailpit:
+    image: axllent/mailpit:v1.32.0
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+      MP_MAX_MESSAGES: "500"
+      MP_DISABLE_VERSION_CHECK: "1"
+    ports:
+      - "127.0.0.1:8025:8025"   # web inbox
+      - "127.0.0.1:1025:1025"   # SMTP, for an API running outside Docker (local dev)
+    networks: [private]
+    read_only: true
+    tmpfs: [/tmp, /data]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/nginx/Dockerfile
+      secrets: [extra_ca]
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-}
+    volumes:
+      # Basemap tiles built with `make tiles` (read-only). Missing file = maps show no background.
+      - ./tiles:/srv/tiles:ro
+    ports:
+      - "8080:8080"   # admin dashboard
+      - "8081:8081"   # field app
+    depends_on:
+      api: { condition: service_healthy }
+      seaweedfs: { condition: service_started }
+    networks: [private]
+    read_only: true
+    tmpfs: ["/tmp:mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+secrets:
+  # Empty by default. Behind a TLS-inspecting proxy set EXTRA_CA_FILE=/path/to/proxy-ca.pem.
+  extra_ca:
+    file: ${EXTRA_CA_FILE:-./certs/no-extra-ca.pem}
+
+networks:
+  private: {}
+
+volumes:
+  pgdata: {}
+  s3data: {}

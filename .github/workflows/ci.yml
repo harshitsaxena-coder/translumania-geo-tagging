@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (lint, types, tests)
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      GEO_TEST_DATABASE_URL: postgresql+asyncpg://geo:geo_ci_password@127.0.0.1:5432/geo_test
+      GEO_TEST_ADMIN_DSN: postgresql://postgres:postgres@127.0.0.1:5432/geo_test
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.11.32" }
+      - run: uv python install 3.12 && uv sync --frozen
+      - name: Create test database and app role
+        env: { PGPASSWORD: postgres }
+        run: |
+          psql -h 127.0.0.1 -U postgres -c "CREATE ROLE geo LOGIN PASSWORD 'geo_ci_password';"
+          psql -h 127.0.0.1 -U postgres -c "CREATE DATABASE geo_test OWNER geo;"
+      - name: Start S3-compatible storage (SeaweedFS) for upload tests
+        run: |
+          docker run -d --name s3 -p 127.0.0.1:8333:8333 \
+            -e AWS_ACCESS_KEY_ID=local-dev-s3-key \
+            -e AWS_SECRET_ACCESS_KEY=local-dev-s3-secret-change-me-0123456789 \
+            chrislusf/seaweedfs:4.50 server -dir=/data -s3 -s3.port=8333 \
+            -master.volumeSizeLimitMB=256 -master.telemetry=false
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:8333/ && break; sleep 1; done
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy app
+      - run: uv run pytest --cov
+      - run: uv run alembic check
+        env:
+          { GEO_DATABASE_URL: "postgresql+asyncpg://geo:geo_ci_password@127.0.0.1:5432/geo_test" }
+      - run: uv run pip-audit
+
+  vision:
+    name: Vision (lint, types, tests)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services/vision
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.11.32" }
+      - run: uv python install 3.12 && uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy app
+      - run: uv run pytest --cov
+      - run: uv run pip-audit
+
+  web:
+    name: Web (lint, types, tests, build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm audit --prod
+
+  openapi-drift:
+    name: API client is up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.11.32" }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: (cd services/api && uv python install 3.12 && uv sync --frozen)
+      - run: ./scripts/export-openapi.sh
+      - name: Fail if the generated client differs from the committed one
+        run: git diff --exit-code -- packages/api-client
+
+  security:
+    name: Security (secrets, image vulnerabilities, gateway config)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 } # gitleaks scans the whole history
+      - name: Committed secrets (gitleaks)
+        run: ./scripts/security-scan.sh secrets
+      - name: Build the three images
+        run: |
+          docker build -t geo-tagging-api services/api
+          docker build -t geo-tagging-vision services/vision
+          docker build -t geo-tagging-gateway -f infra/nginx/Dockerfile .
+      - name: Gateway config, HTTP and TLS modes (nginx -t)
+        run: ./scripts/check-gateway.sh
+      - name: Image vulnerabilities, HIGH/CRITICAL with a fix (Trivy)
+        run: ./scripts/security-scan.sh images

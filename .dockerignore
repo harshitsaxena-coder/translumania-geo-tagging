@@ -1,0 +1,25 @@
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/coverage
+.git
+infra/.env
+infra/certs
+services
+*.log
+# Never in an image or build context: map tiles (mounted at runtime), local tools, test output,
+# environment files and key material (E14-3).
+infra/tiles
+tools
+test-results
+playwright-report
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+.local-data
+creds.md

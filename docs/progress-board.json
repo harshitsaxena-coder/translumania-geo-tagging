@@ -1,0 +1,1410 @@
+{
+  "project": "Geo Tagging",
+  "client": "Translumania",
+  "current_sprint": "Sprint 7 done: tag-less fallbacks (E10-5, E10-6). Remaining pre-E15 items wait on the client.",
+  "updated_at": "2026-11-17",
+  "updated_by": "Claude Code (VS Code)",
+  "statuses": [
+    "todo",
+    "in_progress",
+    "done",
+    "blocked"
+  ],
+  "epics": [
+    {
+      "id": "E0",
+      "name": "Discovery & setup",
+      "when": "week 0"
+    },
+    {
+      "id": "E1",
+      "name": "Repository & platform foundation",
+      "when": "week 1"
+    },
+    {
+      "id": "E2",
+      "name": "Data model",
+      "when": "week 1"
+    },
+    {
+      "id": "E3",
+      "name": "Authentication & users",
+      "when": "week 1–2"
+    },
+    {
+      "id": "E4",
+      "name": "NFC tags & tag resolution",
+      "when": "week 2"
+    },
+    {
+      "id": "E5",
+      "name": "Vision service: barcode, OCR, image quality",
+      "when": "week 2–3"
+    },
+    {
+      "id": "E6",
+      "name": "Images & storage",
+      "when": "week 2"
+    },
+    {
+      "id": "E7",
+      "name": "Field app: shared capture components",
+      "when": "week 2"
+    },
+    {
+      "id": "E8",
+      "name": "Sales registration flow",
+      "when": "week 2–3"
+    },
+    {
+      "id": "E9",
+      "name": "Engineer verification flow",
+      "when": "week 3"
+    },
+    {
+      "id": "E10",
+      "name": "\"Can't tap NFC?\" fallback",
+      "when": "week 3"
+    },
+    {
+      "id": "E11",
+      "name": "Validation engine & alerts",
+      "when": "week 4"
+    },
+    {
+      "id": "E12",
+      "name": "Admin dashboard",
+      "when": "week 4–5"
+    },
+    {
+      "id": "E13",
+      "name": "Maps",
+      "when": "week 4"
+    },
+    {
+      "id": "E14",
+      "name": "Security & hardening",
+      "when": "week 6"
+    },
+    {
+      "id": "E15",
+      "name": "Testing & QA",
+      "when": "weeks 4–7"
+    },
+    {
+      "id": "E16",
+      "name": "Deployment & go-live",
+      "when": "weeks 6–8"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "E0-1",
+      "epic": "E0",
+      "title": "Discovery workshop using the POC + prototype canvas; sign off roles, fields, statuses, alert rules",
+      "owner": "PM",
+      "est_days": 1.0,
+      "depends": "–",
+      "status": "blocked",
+      "note": "Workshop agenda + sign-off sheet ready (docs/client/discovery-workshop.md: roles, data collected, statuses, alert rules with current values). Waiting: workshop with the client.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-2",
+      "epic": "E0",
+      "title": "Write acceptance criteria per SOW section (UAT checklist v1)",
+      "owner": "PM",
+      "est_days": 1.0,
+      "depends": "E0-1",
+      "status": "blocked",
+      "note": "UAT checklist v1 ready (docs/client/uat-checklist.md, 7 areas, pass/fail + sign-off). SOW column to fill at the workshop (SOW/PRODUCTION_PLAN not in repo). Waiting: client review.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-3",
+      "epic": "E0",
+      "title": "Send the client the infrastructure/network request list (cloud, DB, storage, domain, SSL, VPN/allowlist)",
+      "owner": "PM",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "blocked",
+      "note": "Infrastructure request ready (docs/client/infrastructure-request.md: servers, domains incl. permanent tag domain, SMTP/SMS, network, access, contacts). Waiting: client to provide.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-4",
+      "epic": "E0",
+      "title": "Decide network restriction approach (recommended: admin-only allowlist)",
+      "owner": "PM",
+      "est_days": 0.5,
+      "depends": "E0-1",
+      "status": "blocked",
+      "note": "Decision note ready (docs/client/network-restriction.md; recommend option A, admin allowlist, already built and off). Waiting: client choice + address ranges.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-5",
+      "epic": "E0",
+      "title": "Order NFC tags (350 + 10% spare); get 10 samples early",
+      "owner": "PM",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "blocked",
+      "note": "Tag spec in docs/client/open-questions.md #2 (385 x NTAG213 >=25 mm, on-metal if needed; 10 samples first). Waiting: owner/client to order.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-6",
+      "epic": "E0",
+      "title": "Collect hospital master list (name, city, address) from the client",
+      "owner": "PM",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "blocked",
+      "note": "Format + import ready (open-questions #4; Hospitals -> Import). Waiting: client hospital list.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E0-7",
+      "epic": "E0",
+      "title": "Collect 30–50 real label photos (glare, angle, dim light) for the vision test set",
+      "owner": "PM",
+      "est_days": 1.0,
+      "depends": "–",
+      "status": "blocked",
+      "note": "Photo guidance in open-questions #5. Waiting: 30-50 real label photos from the field.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E1-1",
+      "epic": "E1",
+      "title": "Create monorepo skeleton (layout above), pnpm workspaces, Makefile, README, `.editorconfig`",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-2",
+      "epic": "E1",
+      "title": "`docker-compose.yml`: postgres, minio, api, vision, admin-web, field-web, nginx",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E1-1",
+      "status": "done",
+      "note": "Compose stack runs: postgres, migrate, api, vision, gateway. S3 storage moved to E6 (MinIO images discontinued)."
+    },
+    {
+      "id": "E1-3",
+      "epic": "E1",
+      "title": "CI: lint + type-check + test + build for every package (GitHub Actions)",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E1-1",
+      "status": "done",
+      "note": "GitHub Actions: lint, types, tests, coverage gate, audits, migration + client drift checks."
+    },
+    {
+      "id": "E1-4",
+      "epic": "E1",
+      "title": "Pre-commit hooks: ruff/black/mypy (Python), eslint/prettier/tsc (TS)",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "E1-1",
+      "status": "done",
+      "note": "Pre-commit hooks added after audit: ruff format/check + mypy (api, vision), prettier, eslint, tsc, secret/large-file checks."
+    },
+    {
+      "id": "E1-5",
+      "epic": "E1",
+      "title": "api: app factory, settings (pydantic-settings), JSON logging with request ID, health/readiness endpoints",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E1-1",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-6",
+      "epic": "E1",
+      "title": "api: SQLAlchemy base, session handling, Alembic setup",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E1-5",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-7",
+      "epic": "E1",
+      "title": "api: error model (consistent JSON errors), pagination/sort/filter helpers",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E1-5",
+      "status": "done",
+      "note": "",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E1-8",
+      "epic": "E1",
+      "title": "vision: service skeleton, health endpoint, internal shared-secret auth",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E1-1",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-9",
+      "epic": "E1",
+      "title": "packages/ui: design tokens (colours, type, spacing, status palette from the prototype)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E1-1",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-10",
+      "epic": "E1",
+      "title": "admin-web: Vite + TS + AntD theme from tokens, router, layout shell (sidebar, header)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E1-9",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-11",
+      "epic": "E1",
+      "title": "field-web: Vite + TS + PWA manifest, mobile layout shell, offline/error screens",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E1-9",
+      "status": "done",
+      "note": "Offline screen (session kept, auto-retry) and route error boundary added in both apps after audit."
+    },
+    {
+      "id": "E1-12",
+      "epic": "E1",
+      "title": "packages/api-client: OpenAPI → TS generation script, wired into CI",
+      "owner": "FE",
+      "est_days": 0.5,
+      "depends": "E1-5",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E1-13",
+      "epic": "E1",
+      "title": "Staging environment on our own cloud (single VM + compose) with auto-deploy from `main`",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E1-2, E1-3",
+      "status": "blocked",
+      "note": "Deploy kit ready and validated locally: deploy-staging.yml (build→GHCR→SSH roll→HTTPS smoke), compose images override, provision-staging.sh, .env.staging.example, docs/staging.md. Blocked: needs the VM, two DNS names + certs, GitHub vars/secrets.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E2-1",
+      "epic": "E2",
+      "title": "Models + migration: `users`, `hospitals`, `settings`",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E1-6",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E2-2",
+      "epic": "E2",
+      "title": "Models + migration: `assets`, `nfc_tags` (status enums, `TIMESTAMPTZ`, UUID PKs)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E2-1",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E2-3",
+      "epic": "E2",
+      "title": "Models + migration: `visits`, `visit_images` (JSONB validation, OCR raw/extracted/corrected)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E2-2",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E2-4",
+      "epic": "E2",
+      "title": "Models + migration: `alerts`, `audit_log` (DB trigger blocks UPDATE/DELETE on audit)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E2-3",
+      "status": "done",
+      "note": "Audit log append-only via DB trigger; verified app role cannot bypass."
+    },
+    {
+      "id": "E2-5",
+      "epic": "E2",
+      "title": "Seed script: settings defaults (fence 100 m, blur threshold, anomaly window), demo data for staging",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E2-4",
+      "status": "done",
+      "note": "Settings defaults in migration; `make seed-demo` (5 hospitals, one user per field/viewer role; refused in production) added after audit."
+    },
+    {
+      "id": "E3-1",
+      "epic": "E3",
+      "title": "Password hashing (argon2), login, JWT access + refresh rotation, logout",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E2-1",
+      "status": "done",
+      "note": "Argon2id, JWT access + rotating refresh with reuse detection; 60 s grace for lost refresh responses (audit fix)."
+    },
+    {
+      "id": "E3-2",
+      "epic": "E3",
+      "title": "RBAC dependencies: SALES / ENGINEER / ADMIN / VIEWER, with tests per role",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E3-1",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E3-3",
+      "epic": "E3",
+      "title": "Users CRUD (admin), activate/deactivate, reset password",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E3-2",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E3-4",
+      "epic": "E3",
+      "title": "Rate limiting on login + lockout after N failures",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E3-1",
+      "status": "done",
+      "note": "Lockout after 5 failures (same response as wrong password, no enumeration) + gateway rate limit on /auth/login."
+    },
+    {
+      "id": "E3-5",
+      "epic": "E3",
+      "title": "admin-web: login page, token refresh, route guards, user menu",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E3-1, E1-12",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E3-6",
+      "epic": "E3",
+      "title": "field-web: login (long-lived device session), \"remember me\"",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E3-1",
+      "status": "done",
+      "note": "'Keep me signed in on this phone' added after audit: off = browser-session cookie + 12 h server TTL."
+    },
+    {
+      "id": "E3-7",
+      "epic": "E3",
+      "title": "admin-web: Users list + create/edit drawer",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E3-3",
+      "status": "done",
+      "note": ""
+    },
+    {
+      "id": "E4-1",
+      "epic": "E4",
+      "title": "Token generator (128-bit, URL-safe) + bulk create N tags; CSV export for tag writing",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E2-2",
+      "status": "done",
+      "note": "POST /tags/batches (1–500, admin) + `create-tags` CLI CSV; 128-bit tokens, SHA-256 only; codes from a sequence; token-never-logged tests."
+    },
+    {
+      "id": "E4-2",
+      "epic": "E4",
+      "title": "`GET /t/{token}` resolve → asset / unassigned / revoked; audit entry for each resolve",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E4-1, E3-2",
+      "status": "done",
+      "note": "POST /tags/resolve (token in body) → next_action/outcome per role; audited; nginx masks /t/<token> in logs + 30/min limit; tests prove token never logged/audited/echoed."
+    },
+    {
+      "id": "E4-3",
+      "epic": "E4",
+      "title": "Tag lifecycle API: assign, revoke, replace (move asset to a new tag)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E4-2",
+      "status": "done",
+      "note": "List/detail (admin, viewer) + assign/revoke/replace (admin); REVOKED final; one active tag per console under concurrency; audited."
+    },
+    {
+      "id": "E4-4",
+      "epic": "E4",
+      "title": "field-web: `/t/:token` landing; routes to Register (unassigned + Sales) or Verify (active + Engineer); error states",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E4-2, E3-6",
+      "status": "done",
+      "note": "/t/:token resolves via POST and shows one screen per outcome (register / verify / already registered / not registered / retired / revoked / unknown / offline / rate-limited); register & verify hand off to placeholders until E8/E9."
+    },
+    {
+      "id": "E4-5",
+      "epic": "E4",
+      "title": "admin-web: NFC tags page (list, filter, revoke/replace, print QR sheet reusing POC TagsPage)",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E4-3",
+      "status": "done",
+      "note": "Admin \"NFC tags\" page: list/search/filter; Create tags keeps CSV on screen, requires \"I have saved the file\", warns on leave; label sheet prints TG codes only (no QR); revoke/replace dialogs; viewer read-only."
+    },
+    {
+      "id": "E4-6",
+      "epic": "E4",
+      "title": "Tag-writing guide (NXP TagWriter) + test on 10 sample tags (Android + iPhone)",
+      "owner": "QA",
+      "est_days": 0.5,
+      "depends": "E4-4, E0-5",
+      "status": "blocked",
+      "note": "Guide + 10-tag checklist ready (docs/nfc-tag-writing.md). Blocked: 10 sample tags (E0-5), Android + iPhone, and the final tag domain (open-questions #1). Locking is mandatory.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E5-1",
+      "epic": "E5",
+      "title": "`POST /decode`: zxing-cpp DataMatrix decode with multi-scale retry",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E1-8",
+      "status": "done",
+      "note": "POST /v1/decode: zxing-cpp DataMatrix (= plain serial), retries at 5 scales + SN-area crop; 4/4 real labels (46893 needs a retry)."
+    },
+    {
+      "id": "E5-2",
+      "epic": "E5",
+      "title": "`POST /ocr`: RapidOCR, extract REF (token after \"REF\", allowed list) + mfg date (YYYY-MM-DD)",
+      "owner": "BE",
+      "est_days": 1.5,
+      "depends": "E1-8",
+      "status": "done",
+      "note": "POST /v1/ocr: RapidOCR 3.10 (PP-OCRv6, ONNX, bundled models, offline); REF/serial/date extraction anchored to REF/SN boxes; REF normalised to allowed list."
+    },
+    {
+      "id": "E5-3",
+      "epic": "E5",
+      "title": "Consistency check: OCR serial vs barcode serial; confidence scores",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E5-1, E5-2",
+      "status": "done",
+      "note": "POST /v1/label: barcode serial cross-checked with OCR (match flag), OCR fallback, per-field confidence."
+    },
+    {
+      "id": "E5-4",
+      "epic": "E5",
+      "title": "`POST /quality`: blur score (Laplacian variance), SHA-256, perceptual hash, EXIF timestamp",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E1-8",
+      "status": "done",
+      "note": "POST /v1/quality: blur (Laplacian, 1000px-normalised), brightness, 64-bit pHash, SHA-256, EXIF time; safe decode (magic bytes, 40 MP cap, streaming size cap). On the 4 real labels: blur 242–296 (threshold 60), pHash distance between consoles ≥16."
+    },
+    {
+      "id": "E5-5",
+      "epic": "E5",
+      "title": "Fixture test suite on the 4 real labels + the E0-7 set; report accuracy in CI",
+      "owner": "BE/QA",
+      "est_days": 1.0,
+      "depends": "E5-2, E0-7",
+      "status": "done",
+      "note": "Fixture suite on the 4 real labels: 12/12 fields; 16 degraded variants 48/48 correct; any wrong value fails CI. Extend with the E0-7 photo set when collected."
+    },
+    {
+      "id": "E5-6",
+      "epic": "E5",
+      "title": "Pre-load models in the Docker image (no download at runtime); tune CPU threads",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "E5-2",
+      "status": "done",
+      "note": "Models baked into the image (no downloads; build-time warm-up); telemetry off; 2 threads x 2 jobs; compose 1.5 GB / 2 CPUs. Verified offline + read-only in the container."
+    },
+    {
+      "id": "E6-1",
+      "epic": "E6",
+      "title": "S3 adapter (boto3; MinIO locally): pre-signed PUT for upload, short-lived signed GET",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E1-5",
+      "status": "done",
+      "note": "POST /uploads → pre-signed PUT (signed type+size, server key) + ticket; SeaweedFS 4.50 locally/compose, same-origin via gateway /geo-images/; tested on real SeaweedFS incl. gateway."
+    },
+    {
+      "id": "E6-2",
+      "epic": "E6",
+      "title": "Upload-complete handler: size/type checks → call vision `/quality` → store `visit_images` row",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E6-1, E5-4",
+      "status": "done",
+      "note": "POST /uploads/complete: ticket owner check, HEAD size/type, vision /quality, thresholds from app_settings, pending visit_images row (migration 0004), audited, idempotent; live run with real vision + real photos."
+    },
+    {
+      "id": "E6-3",
+      "epic": "E6",
+      "title": "Duplicate detection: pHash Hamming distance vs existing images (all assets)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E6-2",
+      "status": "done",
+      "note": "Exact (SHA-256) + perceptual (bit_count of pHash XOR in SQL, ≤6 bits) duplicate search across all images; flagged with plain-language warning."
+    },
+    {
+      "id": "E7-1",
+      "epic": "E7",
+      "title": "GPS hook: capture on load, accuracy, retry, denied state (port from POC ScanPage)",
+      "owner": "FE",
+      "est_days": 0.5,
+      "depends": "E1-11",
+      "status": "done",
+      "note": "useGeolocation: best reading until ≤25 m or 20 s; denied/unavailable/insecure/unsupported + retry; GpsStatus."
+    },
+    {
+      "id": "E7-2",
+      "epic": "E7",
+      "title": "Camera component: live-only capture, downscale, retake (port POC CameraCapture, no gallery)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E1-11",
+      "status": "done",
+      "note": "CameraCapture: live rear camera only (no gallery), 1600 px JPEG, on-device blur (server method/threshold), retake."
+    },
+    {
+      "id": "E7-3",
+      "epic": "E7",
+      "title": "Live barcode scanner overlay with zxing-wasm; auto-fill serial; on-device blur pre-check",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E7-2",
+      "status": "done",
+      "note": "Live DataMatrix scan with self-hosted zxing-wasm (2 scales/frame); serial auto-read; verified in Chromium on a real label (fake camera) and under the gateway CSP."
+    },
+    {
+      "id": "E7-4",
+      "epic": "E7",
+      "title": "Upload with progress + retry on weak network; keep the draft in local storage until submitted",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E6-1, E7-2",
+      "status": "done",
+      "note": "uploadPhoto: XHR progress, retry/back-off, fresh slot on 403, retry complete on 503; IndexedDB drafts (ArrayBuffer, no tokens, 7-day purge); \"Check camera & GPS\" screen."
+    },
+    {
+      "id": "E7-5",
+      "epic": "E7",
+      "title": "field-web: production visual design (approved canvas): brand header, typography, desktop split layout, restyled sign-in, home, tag, registration, verification, result, device check and error screens",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E8-3, E9-3",
+      "note": "Field app restyled to the approved canvas: split sign-in, branded header + step progress, home with account menu, result banners, GPS/offline/error states, desktop frame; self-hosted fonts. 57 vitest + e2e 15/15.",
+      "status": "done",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E7-6",
+      "epic": "E7",
+      "title": "Field app guidance: home tour (driver.js) + first-time tip cards on the capture steps (engineer + sales); replay from Help",
+      "owner": "FE",
+      "est_days": 0.75,
+      "depends": "E7-5",
+      "status": "done",
+      "note": "driver.js 1.10.2 home tour (role-aware) + first-time tip cards on registration/verification steps; account menu replay / tips again / guides. Field tests 72 + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E8-1",
+      "epic": "E8",
+      "title": "`POST /registrations`: create asset + bind tag + GPS baseline + images; status PENDING_VERIFICATION",
+      "owner": "BE",
+      "est_days": 1.5,
+      "depends": "E4-3, E6-2",
+      "status": "done",
+      "note": "POST /registrations: one transaction (tag lock, serial unique, own pending photos, hospital) → asset PENDING_VERIFICATION + GPS baseline, tag ACTIVE, registration visit, photos attached, audited; idempotent per submission_id; review flags."
+    },
+    {
+      "id": "E8-2",
+      "epic": "E8",
+      "title": "Prefill endpoint: run vision decode/OCR on an uploaded image → suggested fields",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E5-3, E6-2",
+      "status": "done",
+      "note": "POST /registrations/prefill: vision /v1/label on the uploaded label photo, allowed REFs from settings; result stored on the image (read once)."
+    },
+    {
+      "id": "E8-3",
+      "epic": "E8",
+      "title": "field-web: registration screens (photo → review OCR fields with source chips → hospital picker → site info → submit)",
+      "owner": "FE",
+      "est_days": 2.0,
+      "depends": "E7-1..4, E8-1, E8-2",
+      "status": "done",
+      "note": "/t/:token/register: label photo (live scan) → details with source chips → hospital (nearest, add missing) → location/condition → console photo → review (GPS required) → register; IndexedDB draft, retry-safe submission. e2e on the real stack with OCR of a real label."
+    },
+    {
+      "id": "E8-4",
+      "epic": "E8",
+      "title": "Store OCR raw / extracted / user-corrected values separately; audit the corrections",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E8-1",
+      "status": "done",
+      "note": "Visit stores ocr_raw / ocr_fields / corrected_fields (computed server-side from the stored prefill); registration.fields_corrected audited. Plus cleanup-uploads CLI."
+    },
+    {
+      "id": "E8-5",
+      "epic": "E8",
+      "title": "Hospitals: search API for the field picker (nearest first by GPS), sales can add a missing hospital as PENDING_REVIEW, admin list/approve API (UI + CSV import stay in E12-12)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E2-1",
+      "status": "done",
+      "note": "GET /hospitals (nearest first, haversine in SQL), POST (sales → PENDING_REVIEW, admin → ACTIVE, duplicate returns existing), PATCH approve (admin); migration 0005."
+    },
+    {
+      "id": "E9-1",
+      "epic": "E9",
+      "title": "`POST /visits`: mandatory fresh image, GPS, mapping fields (floor, room, exact location, condition, observations)",
+      "owner": "BE",
+      "est_days": 1.5,
+      "depends": "E6-2, E2-3",
+      "status": "done",
+      "note": "POST /api/v1/visits (engineer only): fresh VISIT_PHOTO, GPS, floor/room/location/condition/observations; idempotent submission ID (race-safe); asset status + audit. 16 API tests.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E9-2",
+      "epic": "E9",
+      "title": "field-web: verification screens (prefilled from the last visit; condition chips; submit)",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E7-1..4, E9-1",
+      "status": "done",
+      "note": "/t/:token/verify: console photo → details pre-filled from the record (\"was:\" markers, condition chosen each visit, observations) → review with GPS → submit; IndexedDB draft, same submission ID on retry. 11 vitest + e2e on Docker stack.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E9-3",
+      "epic": "E9",
+      "title": "field-web: result screen per outcome (Verified / Needs review / Exception) with plain-language reasons",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E9-1",
+      "status": "done",
+      "note": "Result screen Verified / Needs review / Exception with each reason in plain words and distance from the recorded position. vitest + e2e (on site → Verified; 2 km away → Exception).",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-1",
+      "epic": "E10",
+      "title": "`GET /consoles/by-serial/{sn}` (auth) for label-scan lookup",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E2-2",
+      "status": "done",
+      "note": "GET /api/v1/consoles/by-serial/{sn} (engineer/admin, case/space/dash-insensitive, minimal fields, audited, gateway 30/min) + POST /consoles/identify (server reads the label photo). Tests on real Postgres.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-2",
+      "epic": "E10",
+      "title": "`GET /consoles/nearby?lat&lng` (auth, region-scoped, minimal fields)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E2-2",
+      "status": "done",
+      "note": "GET /api/v1/consoles/nearby: ≤ 20 consoles within 2 km of the engineer, nearest first, region-scoped (no region = all), retired excluded, audited, rate-limited.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-3",
+      "epic": "E10",
+      "title": "Visit fields `entry_method`, `manual_reason`, `serial_match` + scoring rules (see plan §2b)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E9-1",
+      "status": "done",
+      "note": "POST /visits accepts LABEL_SCAN (asset + label photo, serial re-read on the server; match → needs review, mismatch → exception) and MANUAL (asset + reason → needs review); ≥ 2 manual in 7 days per engineer or console → exception (pulled from E11-7). Migration 0006 serial_match.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-4",
+      "epic": "E10",
+      "title": "field-web: `/scan` page: tips → [Scan console label] → [Choose nearby] with required reason",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E7-3, E10-1, E10-2",
+      "status": "done",
+      "note": "/scan: tips → scan label (server reads it; phone barcode as fallback) → confirm → shared VerifyFlow; nearby list with required reason; entry from Home + tag error screens; engineers only. 8 vitest + e2e on the real stack.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-5",
+      "epic": "E10",
+      "title": "Type the tag code: TG-code entry when the phone can't read the tag (register + verify), admin review, rate-limited",
+      "owner": "BE+FE",
+      "est_days": 1.5,
+      "depends": "E4-2, E8-1, E9-1",
+      "status": "done",
+      "note": "Typed TG code (/code): POST /tags/lookup (gateway 10/min/IP), register + verify by TAG_CODE, always reviewed (TAG_REPLACEMENT alert), migration 0009. Verified: make test green (API 404/98%, field 93, admin 69), native e2e 24 passed. Docker gateway check pending.",
+      "updated_at": "2026-11-17",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E10-6",
+      "epic": "E10",
+      "title": "Register without a working tag (\"tag to be fitted\"), admin alert; fit a tag later from the dashboard or by tapping a new tag",
+      "owner": "BE+FE",
+      "est_days": 2,
+      "depends": "E8-1, E4-3",
+      "status": "done",
+      "note": "Register without a tag (/register/no-tag, reason required) → dashboard 'Waiting for a tag' filter + Fit a tag; field /t/:token/fit (GET /consoles/untagged, POST /tags/fit). Verified: make test green, new e2e (no tag → fit → verify by code) passes, make guides regenerated.",
+      "updated_at": "2026-11-17",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-1",
+      "epic": "E11",
+      "title": "Rule framework: each rule returns pass/warn/fail + details; results stored on the visit; configurable from settings",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E9-1",
+      "status": "done",
+      "note": "Pulled into E9 (R22). Pure rule functions return pass/warn/fail + message + details; stored on visit.validation; thresholds from app_settings. Unit-tested.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-2",
+      "epic": "E11",
+      "title": "Rules: mandatory fields, tag/asset valid, role allowed",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E11-1",
+      "status": "done",
+      "note": "Mandatory fields, tag/console validity and roles are enforced as plain-language refusals (422/404/409/403), covered by the API test matrix (visits, consoles, registrations).",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-3",
+      "epic": "E11",
+      "title": "Rules: geo-fence (accuracy-aware), low accuracy, movement from last verified point",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-1",
+      "status": "done",
+      "note": "Pulled into E9 (R22). Accuracy-aware geo-fence (outside → Exception, uncertain → Needs review), accuracy > 50 m → Needs review. Boundary tests.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-4",
+      "epic": "E11",
+      "title": "Rules: data mismatch (serial/REF/hospital via `canonical()`), floor/room change (port POC logic)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-1",
+      "status": "done",
+      "note": "Data mismatches: label serial vs console (E10), floor/room change (review + accept change), registration flags (serial corrected, REF not allowed, barcode/OCR mismatch, pending hospital) → DATA_MISMATCH alerts.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-5",
+      "epic": "E11",
+      "title": "Rules: image missing/blurred/duplicate/stale EXIF, barcode-vs-OCR mismatch",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E11-1, E6-3",
+      "status": "done",
+      "note": "Pulled into E9 (R22). Visit photo: blur/brightness → review, reused photo → Exception, stale (> 30 min) → review. Barcode/OCR checks happen at registration (E8).",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-6",
+      "epic": "E11",
+      "title": "Status machine: visit + asset status (Verified / Pending / Needs Review / Exception)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E11-2..5",
+      "status": "done",
+      "note": "Pulled into E9 (R22). Worst rule decides: fail → EXCEPTION, warn → NEEDS_REVIEW, else VERIFIED; asset status follows; floor/room changes wait for admin (E11-8).",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-7",
+      "epic": "E11",
+      "title": "Alert generation + de-duplication; MULTIPLE_ANOMALIES rollup (N in X days per asset/user)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-6",
+      "status": "done",
+      "note": "Alerts raised in the visit/registration transaction; one open alert per console per type (occurrences, escalation); MULTIPLE_ANOMALIES rollup per console/engineer (3 in 7 days); audited; queues notifications.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-8",
+      "epic": "E11",
+      "title": "Alert lifecycle API: list/filter, acknowledge, assign, resolve (note required), approve relocation / accept value (updates master + audit)",
+      "owner": "BE",
+      "est_days": 1.5,
+      "depends": "E11-7",
+      "status": "done",
+      "note": "GET /alerts (filters, search, exceptions first), /summary, /{id} (evidence, photos, record, actions); acknowledge, assign, resolve (accept_change / approve_relocation), dismiss; note required; console → Verified when last alert closes.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-9",
+      "epic": "E11",
+      "title": "Unit tests: every rule, edge cases (no GPS, ±accuracy, first visit)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-2..5",
+      "status": "done",
+      "note": "Rule unit tests for every rule and edge case (no baseline, ± accuracy, first visit, label unreadable, manual limits) + alert generation tests.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-10",
+      "epic": "E11",
+      "title": "Overdue-verification job: daily, flags assets with no visit in X days",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E11-6",
+      "status": "done",
+      "note": "python -m app.cli flag-overdue (daily, 60 days from settings), no duplicates; the next visit closes the alert automatically.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E11-11",
+      "epic": "E11",
+      "title": "Alert notifications: email (SMTP; Mailpit locally) and SMS (open-source SMS Gateway for Android adapter) via a transactional outbox with retries; per-severity settings",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-7",
+      "status": "done",
+      "note": "Transactional outbox + background sender (retries 1m/5m/30m/2h); SMTP email (Mailpit locally, TLS enforced in prod), SMS Gateway for Android adapter; per-severity settings; test-notification CLI; docs/notifications.md; e2e checks Mailpit.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-1",
+      "epic": "E12",
+      "title": "API: overview stats (KPIs, status mix, overdue counts, visits per range, manual %), SQL aggregates",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-6",
+      "status": "done",
+      "note": "GET /stats/overview: status mix, verified recently %, overdue, visits 7/30 d, outcomes, without-tag share, registrations, recent visits (SQL aggregates). Tested.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-2",
+      "epic": "E12",
+      "title": "API: assets list (search, filters, sort, pagination), asset detail aggregate, visit timeline",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E11-6",
+      "status": "done",
+      "note": "GET /assets (search, filters, allow-listed sort, open alerts, overdue, tag), detail, history with photos, audit; PATCH (admin, audited); retire (dismisses alerts). Tested.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-3",
+      "epic": "E12",
+      "title": "API: visits list + user activity feed",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E9-1",
+      "status": "done",
+      "note": "GET /visits (outcome, type, method, engineer, console, date range, sort) + GET /stats/engineers (per engineer, 7/30/90 d). Tested.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-4",
+      "epic": "E12",
+      "title": "API: CSV/XLSX export (assets, visits, alerts)",
+      "owner": "BE",
+      "est_days": 1.0,
+      "depends": "E12-2",
+      "status": "done",
+      "note": "CSV exports (consoles, visits, alerts) with list filters; Excel-safe (BOM, formula escaping), IST, streamed, 100k cap, audited. CSV only (owner R44). 8 API tests + e2e download.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-5",
+      "epic": "E12",
+      "title": "admin-web: Overview (KPI cards, needs attention, status breakdown, recent visits)",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E12-1",
+      "status": "done",
+      "note": "Overview: KPIs (open alerts, consoles, verified recently, overdue, visits 30 d), status bar with links, needs attention, recent visits, tags & staff row. vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-6",
+      "epic": "E12",
+      "title": "admin-web: map component (react-leaflet + PMTiles + clustering + status colours)",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E13-1",
+      "status": "done",
+      "note": "Console map on the dashboard (Overview + Consoles Map view + Console detail), delivered with E13-3; e2e 21/21.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-7",
+      "epic": "E12",
+      "title": "admin-web: Assets list (table, filters, saved search in URL)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E12-2",
+      "status": "done",
+      "note": "Consoles list: search, status + last-visit filters, sortable columns; filters/sort/page in the URL (shareable). vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-8",
+      "epic": "E12",
+      "title": "admin-web: Asset detail (header, identity, location + fence map, tabs: history / images / audit)",
+      "owner": "FE",
+      "est_days": 2.0,
+      "depends": "E12-2, E12-6",
+      "status": "done",
+      "note": "Console detail: cards, History (visits + photos), Audit trail, admin Edit details + Retire (reason). Map comes with E13. vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-9",
+      "epic": "E12",
+      "title": "admin-web: Alerts inbox (filters, list + detail, evidence, photos side by side, resolve actions)",
+      "owner": "FE",
+      "est_days": 2.0,
+      "depends": "E11-8",
+      "status": "done",
+      "note": "Admin /alerts: sidebar count badge, filters, detail drawer (record vs visit, checks, photos side by side), actions with required notes, viewer read-only; Overview tile. 6 vitest + e2e.",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-10",
+      "epic": "E12",
+      "title": "admin-web: Visits page + user activity",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E12-3",
+      "status": "done",
+      "note": "Visits page: filters (outcome, method, date range, engineer) + Engineers tab. vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-11",
+      "epic": "E12",
+      "title": "admin-web: Settings (fence radius, thresholds, extra fields, allowed REF models)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E2-5",
+      "status": "done",
+      "note": "Settings screen + GET/PUT /settings: validated ranges, audited, applies to next visit; registrations now honour the weak-GPS setting. Extra fields split to E12-15. 14 API + 3 vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-12",
+      "epic": "E12",
+      "title": "admin-web: Hospitals master (import CSV → geocode via Nominatim → review on map)",
+      "owner": "FE/BE",
+      "est_days": 1.5,
+      "depends": "E13-2",
+      "status": "done",
+      "note": "Hospitals page (list/map, approve, edit) + CSV import: server check -> find positions (Nominatim) -> review on map -> one-transaction import, never deletes. 11 API + 4 vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-13",
+      "epic": "E12",
+      "title": "Export buttons wired; empty/loading/error states everywhere",
+      "owner": "FE",
+      "est_days": 0.5,
+      "depends": "E12-4",
+      "status": "done",
+      "note": "Download CSV buttons; LoadError (Try again) + EmptyText (Clear filters) on every page incl. console history/audit and Overview. Admin vitest 57; e2e 24/24.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-14",
+      "epic": "E12",
+      "title": "admin-web: visual polish to the same standard: split sign-in, branded sidebar, page headers, consistent table rows, honest overview (tag and user counts until E12-1)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E3, E4",
+      "note": "Admin restyled to match: split sign-in, navy sidebar, Overview tiles (live tag + field-staff counts), equal 64 px table rows, icon actions. 27 vitest (2 new) + admin e2e incl. CSP console check.",
+      "status": "done",
+      "updated_at": "2026-11-07",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-15",
+      "epic": "E12",
+      "title": "Settings: admin-defined extra fields on the field forms (ask the client first)",
+      "owner": "FE",
+      "est_days": 1.5,
+      "depends": "E12-11",
+      "status": "done",
+      "note": "Extra questions (defaults, owner R55): Settings editor (≤15; text/number/yes-no/choice; registration/verification/both; required; shown), field forms + offline cache, server checks, labelled answers on console/history, CSV columns. API 10 tests, admin + field tests, e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-16",
+      "epic": "E12",
+      "title": "Admin guided tours (AntD Tour: welcome, handle an alert, set up the system) + Help menu",
+      "owner": "FE",
+      "est_days": 0.75,
+      "depends": "E12-14",
+      "status": "done",
+      "note": "AntD Tour: welcome (auto once per user), alert handling, system setup across pages; viewer variants; sidebar Help with replay + auto switch. 4 vitest + e2e.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E12-17",
+      "epic": "E12",
+      "title": "Help pages in both apps with auto-generated screenshots (make guides, Playwright) + printable PDF guides (admin, engineer, sales)",
+      "owner": "FE/QA",
+      "est_days": 1,
+      "depends": "E12-16, E7-6",
+      "status": "done",
+      "note": "Help pages in both apps (role-filtered guides, print to PDF); make guides: clean demo DB, 28 real screenshots, 7 PDFs in docs/guides/; stable on repeated runs; e2e checks pictures load.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E13-1",
+      "epic": "E13",
+      "title": "Build the India PMTiles extract; serve from nginx with range requests + cache headers",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "E1-2",
+      "status": "done",
+      "note": "Own OSM tiles: make tools (pmtiles CLI, SHA-256 checked) + make tiles (Maharashtra z14 285 MB locally; all India z15 ~5.3 GB for prod); gateway /tiles/ with byte ranges. e2e: tiles 206, no third-party requests.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E13-2",
+      "epic": "E13",
+      "title": "Geocoding helper (Nominatim, 1 req/s, cached) for hospital import",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E2-1",
+      "status": "done",
+      "note": "Address lookup helper: Nominatim from the server only, >=1 s apart, cached incl. misses (geocode_cache, migration 0008), POST /hospitals/geocode; 11 API tests. Import UI stays in E12-12.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E13-3",
+      "epic": "E13",
+      "title": "Shared map wrapper in packages/ui (OSM attribution, fence circle, status markers)",
+      "owner": "FE",
+      "est_days": 1.0,
+      "depends": "E13-1",
+      "status": "done",
+      "note": "Shared ConsoleMap (Leaflet + protomaps-leaflet, status colours, clustering, allowed-distance circles, XSS-safe popups, OSM credit), lazy-loaded; maps on Overview, Consoles Map view, Console detail, Alert panel. vitest 47, e2e 21/21.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E13-4",
+      "epic": "E13",
+      "title": "Google Maps as the primary dashboard map (free tier), OpenStreetMap automatic fallback; CSP for Google on the admin app only",
+      "owner": "FE",
+      "est_days": 1,
+      "depends": "E13-3",
+      "status": "done",
+      "note": "Google Maps primary (owner key, free tier) on all dashboard maps: status dots, worst-status coloured clusters, circles, Map/Satellite; OSM automatic fallback. Admin CSP adds only Google map/font hosts (0 violations, no unsafe-eval, verified in Chromium). docs/maps.md. Tests: 4 vitest, e2e 23/23 native.",
+      "updated_at": "2026-11-10",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-1",
+      "epic": "E14",
+      "title": "nginx: TLS, HSTS, security headers, CSP, gzip, admin IP allowlist, rate limits",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E1-2",
+      "status": "done",
+      "note": "Gateway split into HTTP/TLS sites (TLS 1.2/1.3, HSTS, redirect, unknown hosts refused), optional admin IP allowlist, JSON 429 + Retry-After, no duplicated headers. Verified with test certs; make check-gateway; e2e header test.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-2",
+      "epic": "E14",
+      "title": "CORS allowlist, request size limits, input validation review",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "done",
+      "note": "Guard tests: every endpoint needs sign-in except 5 public; every input string/list bounded (3 fixed). API body cap 2 MB (413); gateway allows 2 MB for hospital import (real bug fixed).",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-3",
+      "epic": "E14",
+      "title": "Secrets via env/secret store; no secrets in images; rotate staging keys",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "–",
+      "status": "done",
+      "note": "Production start-up refuses dev DB password, dev storage key, http origins/URLs (plus existing checks); images contain no secrets; .dockerignore hardened; secret rotation table in deployment.md.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-4",
+      "epic": "E14",
+      "title": "Dependency + container scanning in CI (pip-audit, npm audit, Trivy)",
+      "owner": "OPS",
+      "est_days": 0.5,
+      "depends": "E1-3",
+      "status": "done",
+      "note": "Trivy 0.76.1 + gitleaks 8.30.1 (checksum-pinned, advisories checked) via make security-scan and a CI security job; gateway base image updated (65 HIGH/CRITICAL -> 0).",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-5",
+      "epic": "E14",
+      "title": "Security self-review (OWASP ASVS L1 checklist) + fixes",
+      "owner": "BE/FE",
+      "est_days": 1.5,
+      "depends": "most",
+      "status": "done",
+      "note": "ASVS 5.0 L1 checklist (docs/security-checklist.md) + fixes: common-password check, no composition rule, JSON 429, sign-in timeout covering the whole response. Docker e2e 3/3 green with 29 rate-limited sign-ins recovered.",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E14-6",
+      "epic": "E14",
+      "title": "Personal-data handling: retention setting, masked mobile numbers for VIEWER role (DPDP)",
+      "owner": "BE",
+      "est_days": 0.5,
+      "depends": "E3-2",
+      "status": "done",
+      "note": "Retention: purge-expired (sent alert messages 90 d, expired sessions 30 d; Settings card); viewers never get staff emails/phones (guard test over every viewer GET).",
+      "updated_at": "2026-11-09",
+      "updated_by": "Claude Code (VS Code)"
+    },
+    {
+      "id": "E15-1",
+      "epic": "E15",
+      "title": "API integration tests (pytest + test DB) for every endpoint",
+      "owner": "BE",
+      "est_days": 2.0,
+      "depends": "rolling",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E15-2",
+      "epic": "E15",
+      "title": "Playwright e2e: registration, verification, fallback, alert resolve (mobile + desktop viewports)",
+      "owner": "QA",
+      "est_days": 2.0,
+      "depends": "E8–E12",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E15-3",
+      "epic": "E15",
+      "title": "Real-device matrix: Android Chrome ×3, iPhone Safari ×2; NFC, camera, GPS permission paths",
+      "owner": "QA",
+      "est_days": 2.0,
+      "depends": "E8–E10",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E15-4",
+      "epic": "E15",
+      "title": "Field test: geo-fence at 2 real hospitals (indoor accuracy data) → tune thresholds",
+      "owner": "QA/PM",
+      "est_days": 1.0,
+      "depends": "E11",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E15-5",
+      "epic": "E15",
+      "title": "Load sanity: 50 concurrent submissions with images",
+      "owner": "QA",
+      "est_days": 0.5,
+      "depends": "E14",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E15-6",
+      "epic": "E15",
+      "title": "UAT checklist run with the client; bug triage",
+      "owner": "QA/PM",
+      "est_days": 3.0,
+      "depends": "E16-3",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-1",
+      "epic": "E16",
+      "title": "`docker-compose.prod.yml` + env templates for the client's infrastructure (or k8s manifests if required)",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E1-2",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-2",
+      "epic": "E16",
+      "title": "DB backups (nightly pg_dump + point-in-time recovery if managed DB), restore drill; MinIO/S3 versioning",
+      "owner": "OPS",
+      "est_days": 1.0,
+      "depends": "E16-1",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-3",
+      "epic": "E16",
+      "title": "Deploy to the client's staging → production; smoke tests; monitoring (uptime + error alerts)",
+      "owner": "OPS",
+      "est_days": 1.5,
+      "depends": "E16-1, E0-3",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-4",
+      "epic": "E16",
+      "title": "Data load: hospitals, users, 350 tags; print QR fallback sheet",
+      "owner": "BE/PM",
+      "est_days": 0.5,
+      "depends": "E16-3",
+      "status": "todo",
+      "note": "NB: owner decided no QR stickers (R12): print TG-code label sheets only."
+    },
+    {
+      "id": "E16-5",
+      "epic": "E16",
+      "title": "Docs: deployment runbook, admin guide, 1-page field guide (EN; Hindi optional)",
+      "owner": "PM",
+      "est_days": 1.5,
+      "depends": "–",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-6",
+      "epic": "E16",
+      "title": "Training sessions (sales, engineers, admins)",
+      "owner": "PM",
+      "est_days": 1.0,
+      "depends": "E16-5",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-7",
+      "epic": "E16",
+      "title": "Pilot (20–30 assets, 1–2 cities) → fixes → full rollout",
+      "owner": "All",
+      "est_days": 5.0,
+      "depends": "E15-6",
+      "status": "todo",
+      "note": ""
+    },
+    {
+      "id": "E16-8",
+      "epic": "E16",
+      "title": "Hypercare 2–4 weeks: daily alert review, bug fixes",
+      "owner": "All",
+      "est_days": 0,
+      "depends": "E16-7",
+      "status": "todo",
+      "note": ""
+    }
+  ]
+}

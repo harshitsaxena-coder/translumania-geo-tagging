@@ -1,0 +1,75 @@
+# Pre-commit hooks (task E1-4): the fast subset of `make test`, run on every commit.
+# Install once per clone:   uvx pre-commit install
+# Run on everything:        uvx pre-commit run --all-files
+# Formatters fix files in place; the commit then stops so you can review and re-stage them.
+# CI still runs the full suite (tests, coverage, audits, drift checks).
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-yaml
+        exclude: ^pnpm-lock\.yaml$
+
+  - repo: local
+    hooks:
+      # --- Python: API ---
+      - id: api-ruff-format
+        name: api · ruff format
+        entry: uv run --directory services/api ruff format .
+        language: system
+        files: ^services/api/.*\.py$
+        pass_filenames: false
+      - id: api-ruff-check
+        name: api · ruff check
+        entry: uv run --directory services/api ruff check --fix .
+        language: system
+        files: ^services/api/.*\.py$
+        pass_filenames: false
+      - id: api-mypy
+        name: api · mypy --strict
+        entry: uv run --directory services/api mypy app
+        language: system
+        files: ^services/api/.*\.py$
+        pass_filenames: false
+
+      # --- Python: vision ---
+      - id: vision-ruff-format
+        name: vision · ruff format
+        entry: uv run --directory services/vision ruff format .
+        language: system
+        files: ^services/vision/.*\.py$
+        pass_filenames: false
+      - id: vision-ruff-check
+        name: vision · ruff check
+        entry: uv run --directory services/vision ruff check --fix .
+        language: system
+        files: ^services/vision/.*\.py$
+        pass_filenames: false
+      - id: vision-mypy
+        name: vision · mypy --strict
+        entry: uv run --directory services/vision mypy app
+        language: system
+        files: ^services/vision/.*\.py$
+        pass_filenames: false
+
+      # --- TypeScript / web ---
+      - id: prettier
+        name: prettier
+        entry: pnpm exec prettier --write --ignore-unknown
+        language: system
+        types_or: [ts, tsx, javascript, json, css, html, yaml]
+      - id: eslint
+        name: eslint
+        entry: pnpm exec eslint --max-warnings=0 --no-warn-ignored
+        language: system
+        types_or: [ts, tsx, javascript]
+      - id: tsc
+        name: tsc (all packages)
+        entry: pnpm typecheck
+        language: system
+        files: \.(ts|tsx)$
+        pass_filenames: false

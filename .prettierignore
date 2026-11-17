@@ -1,0 +1,9 @@
+services/
+pnpm-lock.yaml
+**/dist/
+**/schema.d.ts
+**/openapi.json
+*.md
+infra/
+docs/
+creds.md

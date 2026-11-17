@@ -1,0 +1,103 @@
+name: Deploy to staging
+
+# After CI passes on main: build the three images, push them to GitHub's container registry, and
+# roll the staging server (migrations run first; see docs/staging.md). Does nothing until the
+# repository variable STAGING_HOST is set, so it is safe to merge before the server exists.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false # never interrupt a deploy half-way
+
+jobs:
+  deploy:
+    name: Build, push and deploy
+    if: >-
+      vars.STAGING_HOST != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    environment: staging
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      PREFIX: ghcr.io/${{ github.repository_owner }}/geo-tagging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Log in to the container registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push the images (tagged with the commit)
+        run: |
+          set -euo pipefail
+          prefix="${PREFIX,,}" # registry paths are lower-case
+          docker build -t "$prefix-api:$SHA" services/api
+          docker build -t "$prefix-vision:$SHA" services/vision
+          docker build -t "$prefix-gateway:$SHA" -f infra/nginx/Dockerfile \
+            --build-arg VITE_GOOGLE_MAPS_API_KEY="${{ secrets.STAGING_GOOGLE_MAPS_API_KEY }}" \
+            --build-arg VITE_GOOGLE_MAPS_MAP_ID="${{ vars.STAGING_GOOGLE_MAPS_MAP_ID }}" .
+          for image in api vision gateway; do docker push "$prefix-$image:$SHA"; done
+
+      - name: Prepare SSH (pinned host key, no trust-on-first-use)
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          echo "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          echo "${{ secrets.STAGING_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy the compose files and gateway config
+        run: |
+          set -euo pipefail
+          target="deploy@${{ vars.STAGING_HOST }}"
+          ssh -i ~/.ssh/id_deploy "$target" "mkdir -p /opt/geo-tagging/infra/nginx /opt/geo-tagging/infra/tiles"
+          scp -i ~/.ssh/id_deploy infra/docker-compose.yml infra/docker-compose.tls.yml \
+            infra/docker-compose.images.yml "$target:/opt/geo-tagging/infra/"
+          scp -i ~/.ssh/id_deploy -r infra/postgres infra/certs "$target:/opt/geo-tagging/infra/"
+          scp -i ~/.ssh/id_deploy -r infra/nginx/allowlist "$target:/opt/geo-tagging/infra/nginx/"
+          # sites-tls holds the real host names: kept on the server (created from the repo copy once).
+          ssh -i ~/.ssh/id_deploy "$target" "test -d /opt/geo-tagging/infra/nginx/sites-tls" || \
+            scp -i ~/.ssh/id_deploy -r infra/nginx/sites-tls "$target:/opt/geo-tagging/infra/nginx/"
+
+      - name: Pull and roll (migrations run before the API starts)
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          prefix="${PREFIX,,}"
+          target="deploy@${{ vars.STAGING_HOST }}"
+          # The short-lived token goes through stdin, never on a command line.
+          printf '%s' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/id_deploy "$target" \
+            "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          ssh -i ~/.ssh/id_deploy "$target" \
+            "cd /opt/geo-tagging/infra && \
+             export GEO_IMAGE_PREFIX='$prefix' GEO_IMAGE_TAG='$SHA' TLS_CERT_DIR=/etc/geo/tls && \
+             files='-f docker-compose.yml -f docker-compose.tls.yml -f docker-compose.images.yml' && \
+             docker compose \$files pull && \
+             docker compose \$files up -d --no-build --remove-orphans; status=\$?; \
+             docker logout ghcr.io; docker image prune -f; exit \$status"
+
+      - name: Smoke test over HTTPS
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_ADMIN_URL }}/") || true
+            [ "$code" = 200 ] && break
+            sleep 5
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_ADMIN_URL }}/")" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_FIELD_URL }}/")" = 200
+          # The API answers through the gateway (401 = up, and sign-in is required).
+          test "$(curl -s -o /dev/null -w '%{http_code}' "${{ vars.STAGING_ADMIN_URL }}/api/v1/auth/me")" = 401
+          curl -sI "${{ vars.STAGING_ADMIN_URL }}/" | grep -qi '^strict-transport-security:'
+          echo "Staging is up at ${{ vars.STAGING_ADMIN_URL }} (commit $SHA)"

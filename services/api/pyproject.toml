@@ -1,0 +1,80 @@
+[project]
+name = "geo-api"
+version = "0.1.0"
+description = "Geo Tagging core API — assets, NFC tags, visits, validation, alerts, audit"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "argon2-cffi>=23.1",
+  "pyjwt>=2.10",
+  "boto3>=1.43.125",
+  "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "pip-audit>=2.7",
+  "boto3-stubs[s3]>=1.43.125",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "PL"]
+ignore = [
+  "E501",    # line length is enforced by `ruff format`; long strings/URLs are left intact
+  "PLR0913", # FastAPI endpoints legitimately take many dependencies
+  "PLR0917", # ...and receive them positionally
+  "PLR2004", # magic numbers are fine in tests and HTTP status codes
+  "B008",    # FastAPI Depends() in defaults is the framework idiom
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "PLR2004"]
+"migrations/**" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+filterwarnings = ["error::DeprecationWarning:app.*"]
+
+[tool.coverage.run]
+# SQLAlchemy's asyncio layer runs ORM code inside greenlets; trace them or coverage under-reports.
+concurrency = ["greenlet", "thread"]
+source = ["app"]
+omit = ["app/cli.py"]  # exercised end-to-end via subprocess in tests/test_cli.py
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

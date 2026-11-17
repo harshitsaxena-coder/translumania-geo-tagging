@@ -1,0 +1,15 @@
+# TLS at the gateway (staging / production), on top of docker-compose.yml:
+#   TLS_CERT_DIR=/etc/geo/tls docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d
+# TLS_CERT_DIR holds admin/{fullchain,privkey}.pem and field/{fullchain,privkey}.pem.
+# Edit nginx/sites-tls/tls.conf first: the real admin and tag host names. See docs/deployment.md.
+services:
+  gateway:
+    ports: !override
+      - "${GATEWAY_HTTP_PORT:-80}:8080"    # redirects to HTTPS
+      - "${GATEWAY_HTTPS_PORT:-443}:8443"  # admin + field, chosen by host name (SNI)
+    volumes:
+      - ./tiles:/srv/tiles:ro
+      - ./nginx/sites-tls:/etc/nginx/sites:ro
+      - ${TLS_CERT_DIR:?set TLS_CERT_DIR to the certificate directory}:/etc/nginx/tls:ro
+      # Optional office-network allowlist for the dashboard (default: everyone).
+      - ${ADMIN_ALLOWLIST_FILE:-./nginx/allowlist/admin.conf}:/etc/nginx/allowlist/admin.conf:ro

@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Data
+infra/tiles/*.pmtiles
+*.log
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Local proxy CA bundles (never commit)
+infra/certs/*
+!infra/certs/no-extra-ca.pem
+
+# Downloaded tools (pmtiles CLI, `make tools`); map tiles are ignored above (infra/tiles/*.pmtiles)
+tools/
+
+# Native dev services data (scripts/local-services.sh)
+.local-data/
+
+# Local credentials (owner request R58): never commit
+creds.md

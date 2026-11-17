@@ -1,0 +1,31 @@
+# gitleaks configuration (E14-4): the default rules, plus paths that are never ours to scan.
+# Add an allowlist entry only with a reason; never for a real secret (rotate it instead).
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated, vendored or downloaded content"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)\.venv/''',
+  '''(^|/)dist/''',
+  '''^tools/''',
+  '''^infra/tiles/''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)uv\.lock$''',
+  '''(^|/)coverage/''',
+  '''(^|/)htmlcov/''',
+  '''(^|/)test-results/''',
+]
+
+[[allowlists]]
+description = "Local environment and credential files: git-ignored (never committed); only present in a working copy"
+paths = ['''(^|/)\.env(\.[A-Za-z0-9_-]+)?$''', '''^creds\.md$''']
+
+[[allowlists]]
+description = "Public development placeholders (refused at start-up in staging/production) and fixed test values"
+regexTarget = "match"
+regexes = [
+  '''local-dev-[A-Za-z0-9-]+''',
+  '''test-secret-0123456789abcdef0123456789''',
+]

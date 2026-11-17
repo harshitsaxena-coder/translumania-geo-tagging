@@ -1,0 +1,7 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# One Vite version for app builds and Vitest, so tests run on the same toolchain as production.
+overrides:
+  vite: 7.3.7
